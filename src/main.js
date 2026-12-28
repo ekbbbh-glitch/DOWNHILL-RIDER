@@ -400,7 +400,9 @@ function buildBikePark() {
 }
 const keys = Object.create(null);
 let firstPersonCamera = false;
+let jumpQueued = false;
 addEventListener('keydown', (event) => {
+  if (event.code === 'Space' && !event.repeat) jumpQueued = true;
   if (event.code === 'KeyV' && !event.repeat && parkMode) {
     firstPersonCamera = !firstPersonCamera;
     document.querySelector('#status').textContent = firstPersonCamera
@@ -473,8 +475,14 @@ function animate(now) {
   legL.rotation.x=Math.sin(now*.001*cadence)*.28;legR.rotation.x=Math.sin(now*.001*cadence+Math.PI)*.28;
   rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,-steer*.08,6,dt);
   armL.rotation.z=THREE.MathUtils.damp(armL.rotation.z,steer*.1,7,dt);armR.rotation.z=THREE.MathUtils.damp(armR.rotation.z,steer*.1,7,dt);
-  if(keys.Space&&jumpHeight<=.001)verticalVelocity=6.8;
-  verticalVelocity-=13*dt;jumpHeight=Math.max(0,jumpHeight+verticalVelocity*dt);
+  // Space yalnızca yeni tuş basışında zıplatır; basılı tutmak tekrar tekrar zıplatmaz.
+  if (jumpQueued && jumpHeight <= .001) {
+    verticalVelocity = 6.8;
+    jumpHeight = 0.001;
+  }
+  jumpQueued = false;
+  verticalVelocity -= 13 * dt;
+  jumpHeight = Math.max(0, jumpHeight + verticalVelocity * dt);
   if(jumpHeight===0&&verticalVelocity<0)verticalVelocity=0;
   rampLaunchCooldown = Math.max(0, rampLaunchCooldown - dt);
   if(jumpHeight>.15){
