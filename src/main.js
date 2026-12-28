@@ -335,6 +335,10 @@ function updateGarageSelection(){
  document.querySelector('#garage-message').textContent=down&&!downhillOwned?'Bu bisiklet henüz koleksiyonunda değil.':(activeBikeType===selectedDealerBike?'Bu bisiklet sürüşe hazır.':'Bu modeli aktif bisikletin yapabilirsin.');
  document.querySelector('#garage-cash').textContent=playerCash.toLocaleString('tr-TR')+' ₺';
 }
+const garageShowcase=document.querySelector('.garage-showcase');
+let garageDragX=0;
+garageShowcase.addEventListener('pointerdown',event=>{garageDragX=event.clientX;garageShowcase.setPointerCapture(event.pointerId);});
+garageShowcase.addEventListener('pointermove',event=>{if(event.buttons!==1)return;const dx=event.clientX-garageDragX;bike.rotation.y+=dx*.012;downhillBike.rotation.y+=dx*.012;garageDragX=event.clientX;});
 document.querySelector('#garage-back').addEventListener('click',returnToMainMenu);
 document.querySelector('#garage-dealer-link').addEventListener('click',()=>{document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');showroomMode=true;selectedDealerBike='magma';updateDealerSelection();camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1,0);});
 document.querySelector('#garage-magma').addEventListener('click',()=>{selectedDealerBike='magma';updateGarageSelection();});
