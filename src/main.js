@@ -152,6 +152,20 @@ bar(rider, [0.12,1.88,0.02], [0.35,1.48,-0.61], 0.075, jersey);
 bar(rider, [-0.08,1.58,0.22], [-0.2,0.91,0.38], 0.085, darkMat);
 bar(rider, [0.08,1.58,0.22], [0.2,0.91,0.38], 0.085, darkMat);
 
+// Animated drivetrain and articulated rider controls.
+const crankRig=new THREE.Group();crankRig.position.set(0,.78,.05);bike.add(crankRig);
+const crankDisk=new THREE.Mesh(new THREE.TorusGeometry(.17,.018,6,28),metalMat);crankDisk.rotation.y=Math.PI/2;crankRig.add(crankDisk);
+for(const side of [-1,1]){bar(crankRig,[side*.02,0,0],[side*.02,side*.34,0],.024,metalMat);bar(crankRig,[side*.02,side*.34,-.12],[side*.02,side*.34,.12],.035,darkMat);}
+const chainMat=new THREE.MeshStandardMaterial({color:0xc3c8c9,metalness:.75,roughness:.3});
+const chainLinks=new THREE.Group();bike.add(chainLinks);
+for(let i=0;i<30;i++){const t=i/29;const link=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.075),chainMat);link.position.set(-.145,.78,.08+t*.7);chainLinks.add(link);}
+const rearCog=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,24),chainMat);rearCog.position.set(-.14,.78,.78);rearCog.rotation.y=Math.PI/2;bike.add(rearCog);
+const legL=new THREE.Group(),legR=new THREE.Group();rider.add(legL,legR);
+bar(legL,[-.12,1.55,.23],[-.22,.92,.35],.085,darkMat);bar(legL,[-.22,.92,.35],[-.2,.76,.08],.075,darkMat);
+bar(legR,[.12,1.55,.23],[.22,.92,.35],.085,darkMat);bar(legR,[.22,.92,.35],[.2,.76,.08],.075,darkMat);
+const armL=new THREE.Group(),armR=new THREE.Group();rider.add(armL,armR);
+bar(armL,[-.12,1.88,.02],[-.35,1.48,-.61],.075,jersey);bar(armL,[-.35,1.48,-.61],[-.22,1.46,-.72],.055,skinMat);
+bar(armR,[.12,1.88,.02],[.35,1.48,-.61],.075,jersey);bar(armR,[.35,1.48,-.61],[.22,1.46,-.72],.055,skinMat);
 const menu = document.querySelector('#main-menu');
 const modeSelect = document.querySelector('#mode-select');
 let menuMode = true;
@@ -229,7 +243,7 @@ document.querySelector('#park-one').addEventListener('click', () => {
     travelled = 0;
     camera.position.set(4.5, 4.2, 17.5);
     camera.lookAt(0, 1, 0);
-    document.querySelector('#status').textContent = 'PARK 1 • W/A/S/D • FARE: KAMERA';
+    document.querySelector('#status').textContent = 'PARK 1 • W/A/S/D • Q/E: TAKLA • FARE: KAMERA';
     // Pointer Lock hides the cursor and routes mouse movement to the riding camera.
     if (renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
   } catch (error) {
@@ -311,68 +325,47 @@ function addGraffitiWall(x,z,rotation=0,text='RIDE') {
 }
 function buildBikePark() {
   if(parkBuilt)return;
-  parkBuilt=true;
-  parkObjects.clear();
-  parkRamps.length = 0;
-  scene.background=new THREE.Color(0x9bc9df);
-  ground.material.color.set(0x477044);
-  ground.material.roughness=1;
-  ground.scale.set(1,1,1);
-  // Open green park base.
-  addParkBox(0,-.28,-82,190,.5,250,0x477044);
-  // Winding packed-dirt riding lane, split into broad connected sections.
-  const pathParts=[
-    [0,13,17,32],[0,-13,17,28],[2,-39,17,26],[5,-65,17,26],
-    [1,-91,17,26],[-4,-117,17,26],[-1,-143,17,26],[-1,-169,17,26]
-  ];
-  pathParts.forEach(([x,z,w,l])=>addParkBox(x,.015,z,w,.08,l,0x9b7049));
-  // Main jump line: rollers, tabletop jumps and a larger finishing jump.
-  addParkRamp(0,-3,10,1.1,7);
-  addParkRamp(1,-27,10,1.65,9);
-  addParkRamp(3,-54,10,2.1,11);
-  addParkRamp(2,-82,10,1.45,9);
-  addParkRamp(-2,-110,10,2.35,12);
-  addParkRamp(-2,-140,10,1.35,8);
-  addParkRamp(0,-165,11,2.7,13);
-  // Rollers along the trail edges and a broad banked corner.
-  [-18,-44,-70,-98,-128,-154].forEach((z,i)=>{
-    const x=i%2?7:-7;
-    const roller=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshStandardMaterial({color:0x8a603e,roughness:1}));
-    roller.scale.set(3.4,.65,2.2);roller.position.set(x,.25,z);parkObjects.add(roller);
-  });
-  addBerm(15,-58,9,.3);addBerm(-14,-122,10,-.4);
-  // Wooden features, low rails and safety barriers.
-  [-34,-88,-151].forEach((z,i)=>{
-    addParkBox(11,.45,z,1.1,.9,7,0x765033);
-    addParkBox(-11,.55,z,1.1,1.1,8,0x765033);
-  });
-  addParkBox(-8,.65,-18,.18,.18,12,0x292d30,{metalness:.5});
-  addParkBox(9,.65,-72,.18,.18,12,0x292d30,{metalness:.5});
-  // Park fencing and painted feature walls.
-  for(let z=20;z>-188;z-=8){
-    addParkBox(-27,1.1,z,.22,2.2,.22,0x34383d);
-    addParkBox(27,1.1,z,.22,2.2,.22,0x34383d);
+  parkBuilt=true; parkObjects.clear(); parkRamps.length=0;
+  scene.background=new THREE.Color(0x9fc9e3); ground.material.color.set(0x385b36);
+  addParkBox(0,-.8,-82,260,1.2,270,0x456b3c);
+  const hillMat=new THREE.MeshStandardMaterial({color:0x527b45,roughness:1});
+  for(let i=0;i<17;i++){
+    const side=i%2?1:-1,z=18-i*12.2,x=side*(31+(i%3)*5);
+    const hill=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),hillMat);
+    hill.scale.set(18+(i%4)*3,5+(i%3)*2,15+(i%3)*4);hill.position.set(x,1,z);parkObjects.add(hill);
   }
-  addParkBox(0,2,-188,54,4,.5,0x24292d);
-  addGraffitiWall(-18,-9,0,'SEND IT');
-  addGraffitiWall(18,-35,Math.PI,'RIDE');
-  // Trees, shrubs and trackside rocks.
-  for(let i=0;i<38;i++){
-    const z=18-(i*5.1);
-    addTree(i%2? -35-(i%4)*2 : 35+(i%3)*2,z,.7+(i%3)*.18);
+  const path=[[-1,18],[-1,2],[2,-16],[5,-35],[8,-55],[5,-76],[0,-96],[-5,-116],[-4,-137],[1,-157],[0,-180]];
+  for(let i=0;i<path.length-1;i++){
+    const [x1,z1]=path[i],[x2,z2]=path[i+1],dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
+    for(const [offset,width,color] of [[0,15,0x9a6842],[-8,2,0x70523a],[8,2,0x70523a]]){
+      const lane=addParkBox((x1+x2)/2+offset,.025,(z1+z2)/2,width,.12,len,color);lane.rotation.y=angle;
+    }
   }
-  for(let i=0;i<24;i++){
-    const x=(i%2?1:-1)*(15+(i%4)*2);
-    const z=8-Math.floor(i/2)*15;
-    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.65+(i%3)*.22,0),new THREE.MeshStandardMaterial({color:0x66665d,roughness:1}));
-    rock.position.set(x,.35,z);rock.scale.y=.65;parkObjects.add(rock);
+  addParkRamp(-1,1,11,1.0,7);addParkRamp(2,-23,11,1.8,9);addParkRamp(6,-48,12,2.6,12);
+  addParkRamp(6,-72,11,1.5,9);addParkRamp(0,-101,12,3.0,13);addParkRamp(-5,-130,11,2.0,10);addParkRamp(0,-161,13,3.8,16);
+  addBerm(18,-39,11,.25);addBerm(-18,-112,12,-.45);addBerm(17,-151,10,.4);
+  for(let i=0;i<10;i++){
+    const z=-10-i*16,side=i%2?1:-1;
+    const roller=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),new THREE.MeshStandardMaterial({color:0x875a39,roughness:1}));
+    roller.scale.set(4.2,.85,2.5);roller.position.set(side*(8+(i%3)),.35,z);parkObjects.add(roller);
   }
-  // Start gate and park signage.
-  addParkBox(0,2.8,22,17,.35,.45,0x25292c);
-  addParkBox(-8,1.8,22,.25,3.6,.25,0x25292c);
-  addParkBox(8,1.8,22,.25,3.6,.25,0x25292c);
+  for(let i=0;i<5;i++)addParkBox(-13,.8,-31-i*2.1,1.35,1.55,2,0x765039);
+  addParkBox(-13,1.55,-42,2.2,.25,13,0x9b714b);
+  addParkBox(14,.65,-87,2.3,1.25,13,0x795033);addParkBox(14,1.35,-87,2.5,.18,13,0xb08a60);
+  for(let z=-12;z>-178;z-=24){const rail=addParkBox(12,.95,z,.13,.13,8,0x343a3d,{metalness:.6});rail.rotation.y=-.12;}
+  for(let z=20;z>-190;z-=7)for(const x of [-31,31]){
+    addParkBox(x,1.05,z,.2,2.1,.2,0x493b2c);if(z%14===0)addParkBox(x,1.8,z,.22,.16,7,0x76583c);
+  }
+  addGraffitiWall(-20,-12,0,'SEND IT');addGraffitiWall(20,-65,Math.PI,'NO BRAKES');addGraffitiWall(-20,-145,0,'DOWNHILL');
+  for(let i=0;i<64;i++){const z=20-i*3.25,side=i%2?1:-1,x=side*(34+(i%5)*3);addTree(x,z,.8+(i%4)*.16);}
+  for(let i=0;i<34;i++){
+    const side=i%2?1:-1,x=side*(12+(i%5)*3),z=12-Math.floor(i/2)*10.5;
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.8+(i%3)*.35,0),new THREE.MeshStandardMaterial({color:0x666960,roughness:1}));
+    rock.position.set(x,.4,z);rock.scale.y=.7;parkObjects.add(rock);
+  }
+  addParkBox(0,3,22,19,.35,.45,0x25292d);addParkBox(-9,1.8,22,.25,3.6,.25,0x25292d);addParkBox(9,1.8,22,.25,3.6,.25,0x25292d);
+  addParkBox(0,2,-190,18,.35,.4,0x25292d);
 }
-
 const keys = Object.create(null);
 addEventListener('keydown', (event) => {
   keys[event.code] = true;
@@ -382,10 +375,10 @@ addEventListener('keyup', (event) => { keys[event.code] = false; });
 
 const speedText = document.querySelector('#speed');
 const statusText = document.querySelector('#status');
-let cameraYaw = 0.54;
+let cameraYaw = 0.54;\nlet airRotation=0;\nlet bikeLean=0;\nlet wheelSteer=0;
 let cameraPitch = 0.28;
 const cameraDistance = 9;
-document.addEventListener('mousemove', (event) => {
+renderer.domElement.addEventListener('click',()=>{if(parkMode && document.pointerLockElement!==renderer.domElement && renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});\ndocument.addEventListener('mousemove', (event) => {
   if (!parkMode || document.pointerLockElement !== renderer.domElement) return;
   cameraYaw -= event.movementX * 0.0025;
   cameraPitch = THREE.MathUtils.clamp(cameraPitch - event.movementY * 0.002, -0.12, 0.85);
@@ -412,17 +405,34 @@ function animate(now) {
   if (brake) speed -= 20 * dt;
   speed = THREE.MathUtils.clamp(speed, 0, 22);
 
-  const steeringInput = (left ? 1 : 0) - (right ? 1 : 0);
-  steer = THREE.MathUtils.damp(steer, steeringInput, 5, dt);
-  bike.rotation.y = THREE.MathUtils.damp(bike.rotation.y, steer * 0.32, 5, dt);
-  bike.position.x += steer * speed * 0.12 * dt;
-  bike.position.z -= speed * dt;
-  travelled += speed * dt;
-
-  if (keys.Space && jumpHeight <= 0.001) verticalVelocity = 5.2;
-  verticalVelocity -= 13 * dt;
-  jumpHeight = Math.max(0, jumpHeight + verticalVelocity * dt);
-  if (jumpHeight === 0 && verticalVelocity < 0) verticalVelocity = 0;
+  const steeringInput=(left?1:0)-(right?1:0);
+  steer=THREE.MathUtils.damp(steer,steeringInput,5,dt);
+  bike.position.x+=steer*speed*.12*dt;bike.position.z-=speed*dt;travelled+=speed*dt;
+  wheelSteer=THREE.MathUtils.damp(wheelSteer,steer*.42,8,dt);
+  bikeLean=THREE.MathUtils.damp(bikeLean,-steer*.32,7,dt);
+  bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,steer*.32,5,dt);
+  bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,bikeLean,6,dt);
+  frontWheel.rotation.y=wheelSteer;
+  const cadence=speed>.6?speed*.95:0;
+  crankRig.rotation.x-=cadence*dt;rearCog.rotation.z-=cadence*dt;
+  legL.rotation.x=Math.sin(now*.001*cadence)*.28;legR.rotation.x=Math.sin(now*.001*cadence+Math.PI)*.28;
+  rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,-steer*.08,6,dt);
+  armL.rotation.z=THREE.MathUtils.damp(armL.rotation.z,steer*.1,7,dt);armR.rotation.z=THREE.MathUtils.damp(armR.rotation.z,steer*.1,7,dt);
+  if(keys.Space&&jumpHeight<=.001)verticalVelocity=6.8;
+  verticalVelocity-=13*dt;jumpHeight=Math.max(0,jumpHeight+verticalVelocity*dt);
+  if(jumpHeight===0&&verticalVelocity<0)verticalVelocity=0;
+  if(parkMode&&jumpHeight<.12){
+    for(const ramp of parkRamps){const t=(ramp.z-bike.position.z)/ramp.length;
+      if(t>=.02&&t<=.2&&Math.abs(bike.position.x-ramp.x)<ramp.width*.43&&speed>7){
+        verticalVelocity=Math.max(verticalVelocity,Math.min(12,5.5+speed*.32));break;
+      }
+    }
+  }
+  if(jumpHeight>.15){
+    if(keys.KeyQ)airRotation+=dt*3.2;if(keys.KeyE)airRotation-=dt*3.2;
+    bike.rotation.x=airRotation;
+    bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,keys.KeyA?-.48:keys.KeyD?.48:bikeLean,5,dt);
+  }else{airRotation=0;bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,0,7,dt);}
 
   // Park collision: keep the bike on the dirt lane and resolve ramp contact
   // against the same profile used to build the visible mesh.
