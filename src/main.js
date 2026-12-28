@@ -106,15 +106,7 @@ bar(bike, [-0.22,0.78,0.05], [0.22,0.78,0.05], 0.035, metalMat);
 bar(bike, [-0.28,0.78,0.05], [-0.42,0.78,0.05], 0.025, darkMat);
 bar(bike, [0.28,0.78,0.05], [0.42,0.78,0.05], 0.025, darkMat);
 
-// Rear suspension linkage, shock absorber and drivetrain.
-bar(bike, [0,0.78,0.05], [0,0.91,0.39], 0.035, metalMat);
-bar(bike, [0,0.91,0.39], [0,0.53,0.78], 0.04, metalMat);
-bar(bike, [0,0.91,0.39], [0,1.12,0.12], 0.035, frameMat);
-bar(bike, [-0.07,0.9,0.2], [-0.07,0.72,0.48], 0.025, metalMat);
-bar(bike, [-0.07,0.72,0.48], [-0.07,0.78,0.62], 0.035, darkMat);
-bar(bike, [-0.11,0.78,0.05], [-0.11,0.53,0.78], 0.018, darkMat);
-bar(bike, [0.11,0.78,0.05], [0.11,0.53,0.78], 0.018, darkMat);
-
+// Hardtail frame: no rear suspension or rear shock.
 // Crank arms, pedals, chain rings and a visible chain run.
 const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 16), metalMat);
 crank.rotation.x = Math.PI / 2;
@@ -163,9 +155,29 @@ camera.position.set(4.2, 2.8, 7.8);
 camera.lookAt(-1.15, 1.05, 0);
 const hud = document.querySelector('#hud');
 const notice = document.querySelector('#menu-notice');
+const dealerScreen = document.querySelector('#dealer-screen');
+const cashAmount = document.querySelector('#cash-amount');
+let playerCash = 30000;
+let bikeOwned = false;
+let showroomMode = false;
+let dragStartX = 0;
+const turntable = document.querySelector('.turntable');
+const swatchColors = ['#168b45','#d71920','#f4f4f4','#111111','#1676d2','#f0c419','#ff7a18','#7b3fb5','#ef78ad','#777777'];
+const swatchMaterials = swatchColors.map(color => new THREE.Color(color));
+const swatchWrap = document.querySelector('#color-swatches');
+swatchColors.forEach((color,index)=>{const swatch=document.createElement('button');swatch.className='color-swatch'+(index===0?' selected':'');swatch.style.background=color;swatch.setAttribute('aria-label','Bisiklet rengi '+(index+1));swatch.addEventListener('click',()=>{document.querySelectorAll('.color-swatch').forEach(x=>x.classList.remove('selected'));swatch.classList.add('selected');frameMat.color.copy(swatchMaterials[index]);});swatchWrap.appendChild(swatch);});
+turntable.addEventListener('pointerdown',event=>{dragStartX=event.clientX;turntable.setPointerCapture(event.pointerId);});
+turntable.addEventListener('pointermove',event=>{if(event.buttons===1){const delta=event.clientX-dragStartX;bike.rotation.y+=delta*0.012;dragStartX=event.clientX;}});
+document.querySelector('#buy-bike').addEventListener('click',()=>{const message=document.querySelector('#purchase-message');const buy=document.querySelector('#buy-bike');if(bikeOwned){message.textContent='BIANCHI MAGMA ZATEN SENİN';return;}if(playerCash<20000){message.textContent='YETERLİ PARAN YOK';return;}playerCash-=20000;bikeOwned=true;cashAmount.textContent=playerCash.toLocaleString('tr-TR');buy.textContent='SATIN ALINDI';buy.disabled=true;message.textContent='BIANCHI MAGMA GARAJINA EKLENDİ';});
+document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');menu.style.display='block';showroomMode=false;bike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
 document.querySelectorAll('.menu-button').forEach((button) => {
   button.addEventListener('click', () => {
     const action = button.dataset.action;
+    if (action === 'dealer') {
+      menu.style.display='none';dealerScreen.classList.remove('hidden');showroomMode=true;rider.visible=false;
+      bike.position.set(0,0,0);bike.rotation.set(0,0,0);scene.background=new THREE.Color(0x24272b);ground.material.color.set(0x34383c);
+      camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1.0,0);return;
+    }
     if (action === 'play') {
       menu.style.display = 'none';
       modeSelect.classList.remove('hidden');
@@ -236,7 +248,7 @@ function animate(now) {
   rearWheel.rotation.x -= speed * dt * 2.2;
   frontWheel.rotation.x -= speed * dt * 2.2;
 
-  if (!menuMode) {
+  if (!menuMode && !showroomMode) {
     const desiredCamera = new THREE.Vector3(
       bike.position.x + 4.5,
       bike.position.y + 3.2,
