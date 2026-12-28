@@ -190,6 +190,7 @@ bar(armR,[0,0,0],[.23,-.40,-.59],.075,jersey);bar(armR,[.23,-.40,-.59],[.10,-.42
 // Bayi için ikinci model: çift süspansiyonlu downhill bisiklet.
 // Ana sürüş bisikletinden bağımsız showroom kopyasıdır.
 const downhillBike = bike.clone(true);
+const downhillBaseChildCount=downhillBike.children.length;
 downhillBike.position.set(0,0,0);
 downhillBike.visible = false;
 const downhillRider = downhillBike.children.find(child => child.type === 'Group' && child.children.some(part => part.geometry?.type === 'CapsuleGeometry'));
@@ -220,6 +221,9 @@ for(const side of [-1,1]){
  bar(downhillBike,[side*.13,.79,.76],[side*.13,1.02,.18],.035,dhMetalMat,8);
 }
 const rearDisc=new THREE.Mesh(new THREE.TorusGeometry(.19,.014,5,28),dhMetalMat);rearDisc.position.set(0,.53,.78);downhillBike.add(rearDisc);
+const downhillRideExtras=new THREE.Group();
+downhillBike.children.slice(downhillBaseChildCount).forEach(child=>downhillRideExtras.add(child.clone(true)));
+bike.add(downhillRideExtras);
 
 const menu = document.querySelector('#main-menu');
 const modeSelect = document.querySelector('#mode-select');
@@ -238,10 +242,12 @@ try { savedProfile=JSON.parse(localStorage.getItem(profileKey)||'{}')||{}; } cat
 let playerCash=Number.isFinite(savedProfile.cash)?Math.max(0,savedProfile.cash):30000;
 let bikeOwned=!!savedProfile.bikeOwned,downhillOwned=!!savedProfile.downhillOwned;
 let bikeColor=savedProfile.bikeColor||'#d8f044';
+let activeBikeType=savedProfile.activeBikeType==='downhill'&&downhillOwned?'downhill':'magma';
+downhillRideExtras.visible=activeBikeType==='downhill';
 frameMat.color.set(bikeColor);
 let careerStats={distance:Math.max(0,savedProfile.distance||0),jumps:Math.max(0,savedProfile.jumps||0),tricks:Math.max(0,savedProfile.tricks||0)};
 function saveProfile(){
- try { localStorage.setItem(profileKey,JSON.stringify({cash:playerCash,bikeOwned,downhillOwned,bikeColor,...careerStats})); } catch(error) {}
+ try { localStorage.setItem(profileKey,JSON.stringify({cash:playerCash,bikeOwned,downhillOwned,bikeColor,activeBikeType,...careerStats})); } catch(error) {}
  document.querySelectorAll('.cash-value').forEach(el=>el.textContent=playerCash.toLocaleString('tr-TR')+' ₺');
  const c=document.querySelector('#career-cash');if(c)c.textContent=playerCash.toLocaleString('tr-TR')+' ₺';
  const d=document.querySelector('#career-distance');if(d)d.textContent=(careerStats.distance/1000).toFixed(2)+' km';
@@ -315,7 +321,7 @@ function updateGarageSelection(){
  bike.visible=!down;downhillBike.visible=down;
  document.querySelector('#garage-magma').classList.toggle('selected',!down);
  document.querySelector('#garage-downhill').classList.toggle('selected',down);
- document.querySelector('#garage-magma-status').textContent='AKTİF';
+ document.querySelector('#garage-magma-status').textContent=activeBikeType==='magma'?'AKTİF':'SAHİP';
  document.querySelector('#garage-downhill-status').textContent=downhillOwned?'SAHİP':'KİLİTLİ';
  document.querySelector('#garage-model-type').textContent=down?'DOWNHILL / FULL SUSPENSION':'HARDTAIL / TRAIL';
  document.querySelector('#garage-model-name').innerHTML=down?'DOWNHILL <b>PRO</b>':'BIANCHI <b>MAGMA</b>';
@@ -323,15 +329,15 @@ function updateGarageSelection(){
  document.querySelector('#garage-suspension').textContent=down?'ÖN + ARKA':'ÖN';
  document.querySelector('#garage-usage').textContent=down?'DOWNHILL':'TRAIL';
  document.querySelector('#garage-frame').textContent=down?'GÜÇLENDİRİLMİŞ':'ALÜMİNYUM';
- document.querySelector('#garage-select-bike').textContent=down&&!downhillOwned?'BAYİDEN SATIN AL':'BU BİSİKLETİ KULLAN';
- document.querySelector('#garage-message').textContent=down&&!downhillOwned?'Bu bisiklet henüz koleksiyonunda değil.':'Seçili bisikletin hazır.';
+ document.querySelector('#garage-select-bike').textContent=down&&!downhillOwned?'BAYİDEN SATIN AL':(activeBikeType===selectedDealerBike?'SEÇİLİ BİSİKLET':'BU BİSİKLETİ KULLAN');
+ document.querySelector('#garage-message').textContent=down&&!downhillOwned?'Bu bisiklet henüz koleksiyonunda değil.':(activeBikeType===selectedDealerBike?'Bu bisiklet sürüşe hazır.':'Bu modeli aktif bisikletin yapabilirsin.');
  document.querySelector('#garage-cash').textContent=playerCash.toLocaleString('tr-TR')+' ₺';
 }
 document.querySelector('#garage-back').addEventListener('click',returnToMainMenu);
 document.querySelector('#garage-dealer-link').addEventListener('click',()=>{document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');showroomMode=true;selectedDealerBike='magma';updateDealerSelection();camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1,0);});
 document.querySelector('#garage-magma').addEventListener('click',()=>{selectedDealerBike='magma';updateGarageSelection();});
 document.querySelector('#garage-downhill').addEventListener('click',()=>{selectedDealerBike='downhill';updateGarageSelection();});
-document.querySelector('#garage-select-bike').addEventListener('click',()=>{if(selectedDealerBike==='downhill'&&!downhillOwned){document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');selectedDealerBike='downhill';updateDealerSelection();return;}document.querySelector('#garage-message').textContent='SÜRÜŞ İÇİN '+(selectedDealerBike==='downhill'?'DOWNHILL PRO':'BIANCHI MAGMA')+' SEÇİLDİ.';});
+document.querySelector('#garage-select-bike').addEventListener('click',()=>{if(selectedDealerBike==='downhill'&&!downhillOwned){document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');selectedDealerBike='downhill';updateDealerSelection();return;}activeBikeType=selectedDealerBike;downhillRideExtras.visible=activeBikeType==='downhill';saveProfile();updateGarageSelection();document.querySelector('#garage-message').textContent='AKTİF BİSİKLETİN KAYDEDİLDİ.';});
 document.querySelectorAll('#garage-colors [data-bike-color]').forEach(button=>button.addEventListener('click',()=>{bikeColor=button.dataset.bikeColor;frameMat.color.set(bikeColor);document.querySelectorAll('#garage-colors button').forEach(x=>x.classList.toggle('selected',x===button));saveProfile();}));
 
 document.querySelector('#career-back').addEventListener('click',()=>{document.querySelector('#career-screen').classList.add('hidden');menu.style.display='block';});
