@@ -561,6 +561,7 @@ let steer = 0;
 let verticalVelocity = 0;
 let jumpHeight = 0;
 let travelled = 0;
+let rewardedHundredMeters=0,airtimeSeconds=0,currentJumpRotation=0;
 let lastTime = performance.now();
 
 function animate(now) {
