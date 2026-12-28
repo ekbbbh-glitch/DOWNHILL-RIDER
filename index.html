@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101a17" />
+    <meta name="description" content="DOWNHILL RIDER - Dağların özgürlüğünü yaşa." />
+    <title>DOWNHILL RIDER</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="loading"><span class="loader"></span><strong>DOWNHILL RIDER</strong><small>DAĞLAR SENİ BEKLİYOR</small></div>
+      <div id="hud">
+        <div class="brand"><span class="brand-mark">D</span><span>DOWNHILL<small>RIDER</small></span></div>
+        <div class="stats"><span><small>HIZ</small><b id="speed">0</b><small>KM/H</small></span><span><small>MESAFE</small><b id="distance">0</b><small>METRE</small></span></div>
+        <div class="help"><b>WASD</b> Sürüş <i>•</i> <b>SPACE</b> Zıpla <i>•</i> <b>C</b> Kamera</div>
+        <div class="camera-label" id="cameraLabel">3. ŞAHIS</div>
+      </div>
+      <div id="crosshair"></div>
+      <div id="message">Sürüşe başlamak için W tuşuna bas</div>
+      <div id="error"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
