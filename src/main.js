@@ -252,6 +252,7 @@ function addCash(amount,reason){
  const toast=document.querySelector('#reward-toast');
  if(toast){toast.textContent='+'+reward.toLocaleString('tr-TR')+' ₺ • '+reason;toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');}
 }
+saveProfile();
 let selectedDealerBike = 'magma';
 let showroomMode = false;
 let dragStartX = 0;
