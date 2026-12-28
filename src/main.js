@@ -154,7 +154,8 @@ bar(rider, [0.12,1.88,0.02], [0.35,1.48,-0.61], 0.075, jersey);
 bar(rider, [-0.08,1.58,0.22], [-0.2,0.91,0.38], 0.085, darkMat);
 bar(rider, [0.08,1.58,0.22], [0.2,0.91,0.38], 0.085, darkMat);
 
-const menu = document.querySelector('#main-menu');\nconst modeSelect = document.querySelector('#mode-select');
+const menu = document.querySelector('#main-menu');
+const modeSelect = document.querySelector('#mode-select');
 let menuMode = true;
 rider.visible = false;
 // Ana menü kamerası: bisiklet dik, tek başına ve ekranın sağ tarafında görünür.
@@ -166,10 +167,9 @@ document.querySelectorAll('.menu-button').forEach((button) => {
   button.addEventListener('click', () => {
     const action = button.dataset.action;
     if (action === 'play') {
-      menuMode = false;
-      rider.visible = true;
       menu.style.display = 'none';
-      hud.classList.remove('hidden');
+      modeSelect.classList.remove('hidden');
+      notice.textContent = '';
       return;
     }
     const messages = {
@@ -178,6 +178,14 @@ document.querySelectorAll('.menu-button').forEach((button) => {
       garage: 'GARAJ — YAKINDA'
     };
     notice.textContent = messages[action] || '';
+  });
+});
+
+document.querySelectorAll('.mode-title').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.mode-title').forEach((item) => item.classList.remove('selected'));
+    button.classList.add('selected');
+    document.querySelector('#mode-hint').textContent = button.textContent + ' MODU SEÇİLDİ';
   });
 });
 
