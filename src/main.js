@@ -211,7 +211,29 @@ document.querySelectorAll('.mode-title').forEach((button) => {
 });
 
 document.querySelector('#park-one').addEventListener('click', () => {
-  document.querySelector('#mode-hint').textContent = 'PARK 1 SEÇİLDİ';
+  try {
+    buildBikePark();
+    parkMode = true;
+    menuMode = false;
+    showroomMode = false;
+    modeSelect.classList.add('hidden');
+    menu.style.display = 'none';
+    hud.classList.remove('hidden');
+    bike.position.set(0, 0, 8);
+    bike.rotation.set(0, 0, 0);
+    rider.visible = true;
+    speed = 0;
+    steer = 0;
+    verticalVelocity = 0;
+    jumpHeight = 0;
+    travelled = 0;
+    camera.position.set(4.5, 4.2, 17.5);
+    camera.lookAt(0, 1, 0);
+    document.querySelector('#status').textContent = 'PARK 1 • SÜRÜŞE HAZIR';
+  } catch (error) {
+    console.error('PARK 1 açılamadı:', error);
+    document.querySelector('#mode-hint').textContent = 'PARK AÇILAMADI — SAYFAYI YENİLE';
+  }
 });
 
 
