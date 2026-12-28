@@ -106,9 +106,20 @@ bar(bike, [0,0.53,0.78], [0,0.78,0.05], 0.055, frameMat);
 bar(bike, [0,0.78,0.05], [0,0.53,-0.82], 0.055, frameMat);
 bar(bike, [0,0.78,0.05], [0,1.25,0.42], 0.05, frameMat);
 bar(bike, [0,1.25,0.42], [0,1.12,-0.53], 0.05, frameMat);
-bar(bike, [0,1.12,-0.53], [0,0.53,-0.82], 0.05, metalMat);
-bar(bike, [-0.09,1.12,-0.53], [-0.09,0.53,-0.82], 0.035, frameMat);
-bar(bike, [0.09,1.12,-0.53], [0.09,0.53,-0.82], 0.035, frameMat);
+// Ön maşa: alt bacaklar tekerle birlikte döner, parlak iç borular sıkışma kadar içeri kayar.
+const forkLowerLegs = new THREE.Group();
+frontSteeringPivot.add(forkLowerLegs);
+for (const side of [-1, 1]) {
+  bar(forkLowerLegs, [side*.09,.015,.015], [side*.09,.36,.19], .052, frameMat);
+  const axleCap = new THREE.Mesh(new THREE.CylinderGeometry(.058,.058,.025,12),metalMat);
+  axleCap.rotation.z=Math.PI/2; axleCap.position.set(side*.09,.015,.015); forkLowerLegs.add(axleCap);
+}
+const forkStanchions = new THREE.Group();
+frontSteeringPivot.add(forkStanchions);
+for (const side of [-1, 1]) {
+  bar(forkStanchions, [side*.09,.25,.16], [side*.09,.59,.29], .027, metalMat);
+}
+bar(bike, [0,1.12,-0.53], [0,1.48,-0.72], 0.045, metalMat);
 bar(bike, [0,1.12,-0.53], [0,1.48,-0.72], 0.045, metalMat);
 bar(bike, [-0.07,1.12,-0.53], [-0.07,1.48,-0.72], 0.035, frameMat);
 bar(bike, [0.07,1.12,-0.53], [0.07,1.48,-0.72], 0.035, frameMat);
@@ -410,6 +421,16 @@ let wheelSteer=0;
 let cameraPitch = 0.28;
 const cameraDistance = 9;
 let rampLaunchCooldown = 0;
+// Stok downhill maşası: orta sertlikte yay ve belirgin geri tepme sönümlemesi.
+let forkCompression = 0;
+let forkVelocity = 0;
+let rearBodyCompression = 0;
+let rearBodyVelocity = 0;
+let previousVerticalVelocity = 0;
+let wasAirborne = false;
+const forkTravel = 0.24;
+const forkSpring = 92;
+const forkDamping = 15;
 renderer.domElement.addEventListener('click',()=>{if(parkMode && document.pointerLockElement!==renderer.domElement && renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 document.addEventListener('mousemove', (event) => {
   if (!parkMode || document.pointerLockElement !== renderer.domElement) return;
@@ -494,6 +515,29 @@ function animate(now) {
       verticalVelocity = 0;
     }
   }
+  // İniş darbesi ve parkur titreşimleri süspansiyona kuvvet uygular.
+  const airborne = jumpHeight > 0.08;
+  let impact = 0;
+  if (wasAirborne && !airborne) impact = Math.min(1.25, Math.abs(previousVerticalVelocity) * 0.075);
+  wasAirborne = airborne;
+  previousVerticalVelocity = verticalVelocity;
+  const ridingBump = !airborne && parkMode
+    ? (Math.abs(Math.sin(travelled * 1.35)) * speed / 22) * 0.035
+    : 0;
+  const forkTarget = THREE.MathUtils.clamp(impact + ridingBump, 0, forkTravel);
+  const forkForce = (forkTarget - forkCompression) * forkSpring - forkVelocity * forkDamping;
+  forkVelocity += forkForce * dt;
+  forkCompression = THREE.MathUtils.clamp(forkCompression + forkVelocity * dt, 0, forkTravel);
+  forkStanchions.position.y = -forkCompression;
+  forkLowerLegs.position.y = 0;
+
+  // Arka amortisör bulunmayan hardtail gövdede sele/karakter hafifçe esner.
+  const bodyTarget = THREE.MathUtils.clamp(impact * 0.48 + ridingBump * 0.45, 0, 0.12);
+  const bodyForce = (bodyTarget - rearBodyCompression) * 58 - rearBodyVelocity * 10;
+  rearBodyVelocity += bodyForce * dt;
+  rearBodyCompression = THREE.MathUtils.clamp(rearBodyCompression + rearBodyVelocity * dt, 0, 0.12);
+  rider.position.y = -rearBodyCompression;
+  torso.rotation.x = -0.55 + rearBodyCompression * 1.6;
   bike.position.y = jumpHeight;
 
   // Tekerleklerin dönme ekseni kendi yerel Z eksenidir; ön mafsal yönünü korur.
