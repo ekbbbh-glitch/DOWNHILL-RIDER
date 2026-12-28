@@ -518,7 +518,10 @@ function animate(now) {
         verticalVelocity = Math.max(verticalVelocity, 5.5 + speed * .48);
       }
     }
-    if (jumpHeight < rampSurface && verticalVelocity <= 0) {
+    // Ramp yüzeyi havadayken bisikleti yukarı doğru tekrar yakalayıp
+    // ikinci/üçüncü kez fırlatmamalı. Yalnızca gerçekten iniş mesafesine
+    // geldiğinde tekerlekleri yüzeye oturt.
+    if (verticalVelocity <= 0 && jumpHeight <= rampSurface + 0.035) {
       jumpHeight = rampSurface;
       verticalVelocity = 0;
     }
