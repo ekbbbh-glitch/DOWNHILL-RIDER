@@ -192,6 +192,8 @@ bar(armR,[0,0,0],[.23,-.40,-.59],.075,jersey);bar(armR,[.23,-.40,-.59],[.10,-.42
 const downhillBike = bike.clone(true);
 downhillBike.position.set(0,0,0);
 downhillBike.visible = false;
+const downhillRider = downhillBike.children.find(child => child.type === 'Group' && child.children.some(part => part.geometry?.type === 'CapsuleGeometry'));
+if (downhillRider) downhillRider.visible = false;
 scene.add(downhillBike);
 const dhFrameMat = new THREE.MeshStandardMaterial({color:0xe32636,metalness:.22,roughness:.48});
 const dhMetalMat = new THREE.MeshStandardMaterial({color:0xc5cbd0,metalness:.78,roughness:.27});
@@ -247,7 +249,7 @@ function updateDealerSelection(){
  const magma=selectedDealerBike==='magma';bike.visible=magma;downhillBike.visible=!magma;
  document.querySelector('#bianchi-card').classList.toggle('selected',magma);
  document.querySelector('#downhill-card').classList.toggle('selected',!magma);
- document.querySelector('#dealer-model-name').innerHTML=magma?'BIANCHI <span>MAGMA</span>':'DOWNHILL <span>FULL SUSPENSION</span>';
+ document.querySelector('#dealer-model-name').innerHTML=(magma?'BIANCHI <span>MAGMA</span>':'DOWNHILL <span>PRO</span>')+'<small id="dealer-model-spec"></small>';
  document.querySelector('#dealer-model-spec').textContent=magma?'HARDTAIL • FRONT SUSPENSION':'DOWNHILL • FRONT + REAR SUSPENSION';
  document.querySelector('#dealer-price').textContent=magma?'20.000 ₺':'45.000 ₺';
  const buy=document.querySelector('#buy-bike');const owned=magma?bikeOwned:downhillOwned;
