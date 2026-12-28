@@ -514,7 +514,9 @@ function animate(now) {
   if(jumpHeight===0&&verticalVelocity<0)verticalVelocity=0;
   rampLaunchCooldown = Math.max(0, rampLaunchCooldown - dt);
   if(jumpHeight>.15){
-    if(keys.KeyQ)airRotation+=dt*3.2;if(keys.KeyE)airRotation-=dt*3.2;
+    const flipInput=(keys.KeyQ?1:0)-(keys.KeyE?1:0);
+    if(flipInput!==0) airRotation+=flipInput*dt*4.2;
+    // Takla açısını doğrudan uygula; bırakınca havada mevcut açıyı korur.
     bike.rotation.x=airRotation;
     bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,keys.KeyA ? -.48 : keys.KeyD ? .48 : bikeLean,5,dt);
   }else{airRotation=0;bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,0,7,dt);}
@@ -584,8 +586,10 @@ function animate(now) {
   bike.position.y = jumpHeight;
 
   // Tekerleklerin dönme ekseni kendi yerel Z eksenidir; ön mafsal yönünü korur.
-  rearWheel.rotation.z -= speed * dt * 2.2;
-  frontWheel.rotation.z -= speed * dt * 2.2;
+  // Tekerin dönüşü, teker düzlemi 90 derece çevrildikten sonra
+  // yerel göbek/aksı etrafında quaternion ile uygulanır.
+  rearWheel.rotateZ(-speed * dt * 2.2);
+  frontWheel.rotateZ(-speed * dt * 2.2);
 
   if (!menuMode && !showroomMode) {
     const target = new THREE.Vector3(bike.position.x, bike.position.y + 1.0, bike.position.z - (parkMode ? 1.5 : 1.5));
