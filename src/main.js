@@ -49,15 +49,37 @@ function bar(parent, a, b, radius, material, radial = 10) {
 
 function createWheel(z) {
   const wheel = new THREE.Group();
-  const tire = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.085, 8, 24), darkMat);
+  // Wheel geometry is built in the local XY plane, then turned so its
+  // axle points across the bike (X) and the wheel rolls along Z.
+  const tire = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.085, 10, 32), darkMat);
   wheel.add(tire);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 12), metalMat);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.405, 0.018, 6, 32), metalMat);
+  wheel.add(rim);
+  const innerRim = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.009, 5, 32), darkMat);
+  wheel.add(innerRim);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 16), metalMat);
   hub.rotation.x = Math.PI / 2;
   wheel.add(hub);
-  for (let i = 0; i < 12; i++) {
-    const angle = i * Math.PI / 6;
-    bar(wheel, [0, 0, 0], [Math.cos(angle) * 0.43, Math.sin(angle) * 0.43, 0], 0.009, metalMat, 5);
+  for (let i = 0; i < 20; i++) {
+    const angle = i * Math.PI / 10;
+    bar(wheel, [0, 0, 0], [Math.cos(angle) * 0.39, Math.sin(angle) * 0.39, 0], 0.006, metalMat, 5);
   }
+  // Small raised tread blocks make the tires read as downhill MTB tires.
+  for (let i = 0; i < 28; i++) {
+    const angle = i * Math.PI * 2 / 28;
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.035, 0.055), darkMat);
+    tread.position.set(Math.cos(angle) * 0.555, Math.sin(angle) * 0.555, 0);
+    tread.rotation.z = angle;
+    wheel.add(tread);
+  }
+  // Disc rotor and caliper on the outer side.
+  const rotor = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.012, 5, 28), metalMat);
+  rotor.position.z = 0.105;
+  wheel.add(rotor);
+  const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.13, 0.07), frameMat);
+  caliper.position.set(0.17, 0.08, 0.13);
+  wheel.add(caliper);
+  wheel.rotation.y = Math.PI / 2;
   wheel.position.set(0, 0.53, z);
   bike.add(wheel);
   return wheel;
@@ -72,13 +94,42 @@ bar(bike, [0,0.78,0.05], [0,0.53,-0.82], 0.055, frameMat);
 bar(bike, [0,0.78,0.05], [0,1.25,0.42], 0.05, frameMat);
 bar(bike, [0,1.25,0.42], [0,1.12,-0.53], 0.05, frameMat);
 bar(bike, [0,1.12,-0.53], [0,0.53,-0.82], 0.05, metalMat);
+bar(bike, [-0.09,1.12,-0.53], [-0.09,0.53,-0.82], 0.035, frameMat);
+bar(bike, [0.09,1.12,-0.53], [0.09,0.53,-0.82], 0.035, frameMat);
 bar(bike, [0,1.12,-0.53], [0,1.48,-0.72], 0.045, metalMat);
+bar(bike, [-0.07,1.12,-0.53], [-0.07,1.48,-0.72], 0.035, frameMat);
+bar(bike, [0.07,1.12,-0.53], [0.07,1.48,-0.72], 0.035, frameMat);
 bar(bike, [-0.43,1.48,-0.72], [0.43,1.48,-0.72], 0.045, darkMat);
 bar(bike, [0,1.25,0.42], [0,1.38,0.52], 0.045, seatMat);
 bar(bike, [-0.22,1.38,0.52], [0.22,1.38,0.52], 0.07, seatMat);
 bar(bike, [-0.22,0.78,0.05], [0.22,0.78,0.05], 0.035, metalMat);
 bar(bike, [-0.28,0.78,0.05], [-0.42,0.78,0.05], 0.025, darkMat);
 bar(bike, [0.28,0.78,0.05], [0.42,0.78,0.05], 0.025, darkMat);
+
+// Rear suspension linkage, shock absorber and drivetrain.
+bar(bike, [0,0.78,0.05], [0,0.91,0.39], 0.035, metalMat);
+bar(bike, [0,0.91,0.39], [0,0.53,0.78], 0.04, metalMat);
+bar(bike, [0,0.91,0.39], [0,1.12,0.12], 0.035, frameMat);
+bar(bike, [-0.07,0.9,0.2], [-0.07,0.72,0.48], 0.025, metalMat);
+bar(bike, [-0.07,0.72,0.48], [-0.07,0.78,0.62], 0.035, darkMat);
+bar(bike, [-0.11,0.78,0.05], [-0.11,0.53,0.78], 0.018, darkMat);
+bar(bike, [0.11,0.78,0.05], [0.11,0.53,0.78], 0.018, darkMat);
+
+// Crank arms, pedals, chain rings and a visible chain run.
+const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 16), metalMat);
+crank.rotation.x = Math.PI / 2;
+crank.position.set(0,0.78,0.05);
+bike.add(crank);
+bar(bike, [-0.16,0.78,0.05], [-0.34,0.78,0.05], 0.025, metalMat);
+bar(bike, [0.16,0.78,0.05], [0.34,0.78,0.05], 0.025, metalMat);
+bar(bike, [-0.34,0.78,0.05], [-0.43,0.78,0.05], 0.035, darkMat);
+bar(bike, [0.34,0.78,0.05], [0.43,0.78,0.05], 0.035, darkMat);
+bar(bike, [-0.12,0.78,0.78], [-0.12,0.78,0.05], 0.012, metalMat, 6);
+bar(bike, [-0.12,0.78,0.78], [-0.12,0.78,0.05], 0.012, metalMat, 6);
+const chainRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 5, 24), metalMat);
+chainRing.position.set(-0.13,0.78,0.05);
+chainRing.rotation.y = Math.PI / 2;
+bike.add(chainRing);
 
 // Simple rider silhouette so the bike looks occupied.
 const rider = new THREE.Group();
