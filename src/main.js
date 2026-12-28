@@ -232,9 +232,26 @@ const hud = document.querySelector('#hud');
 const notice = document.querySelector('#menu-notice');
 const dealerScreen = document.querySelector('#dealer-screen');
 const cashAmount = document.querySelector('#cash-amount');
-let playerCash = 30000;
-let bikeOwned = false;
-let downhillOwned = false;
+const profileKey='downhill-rider-profile-v1';
+let savedProfile={};
+try { savedProfile=JSON.parse(localStorage.getItem(profileKey)||'{}')||{}; } catch(error) { savedProfile={}; }
+let playerCash=Number.isFinite(savedProfile.cash)?Math.max(0,savedProfile.cash):30000;
+let bikeOwned=!!savedProfile.bikeOwned,downhillOwned=!!savedProfile.downhillOwned;
+let careerStats={distance:Math.max(0,savedProfile.distance||0),jumps:Math.max(0,savedProfile.jumps||0),tricks:Math.max(0,savedProfile.tricks||0)};
+function saveProfile(){
+ try { localStorage.setItem(profileKey,JSON.stringify({cash:playerCash,bikeOwned,downhillOwned,...careerStats})); } catch(error) {}
+ document.querySelectorAll('.cash-value').forEach(el=>el.textContent=playerCash.toLocaleString('tr-TR')+' ₺');
+ const c=document.querySelector('#career-cash');if(c)c.textContent=playerCash.toLocaleString('tr-TR')+' ₺';
+ const d=document.querySelector('#career-distance');if(d)d.textContent=(careerStats.distance/1000).toFixed(2)+' km';
+ const j=document.querySelector('#career-jumps');if(j)j.textContent=careerStats.jumps;
+ const t=document.querySelector('#career-tricks');if(t)t.textContent=careerStats.tricks;
+}
+function addCash(amount,reason){
+ const reward=Math.max(0,Math.round(amount));if(!reward)return;
+ playerCash+=reward;saveProfile();
+ const toast=document.querySelector('#reward-toast');
+ if(toast){toast.textContent='+'+reward.toLocaleString('tr-TR')+' ₺ • '+reason;toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');}
+}
 let selectedDealerBike = 'magma';
 let showroomMode = false;
 let dragStartX = 0;
