@@ -240,6 +240,7 @@ document.querySelector('#park-one').addEventListener('click', () => {
 let parkMode = false;
 let parkBuilt = false;
 const parkObjects = new THREE.Group();
+const parkRamps = [];
 scene.add(parkObjects);
 
 function addParkBox(x,y,z,sx,sy,sz,color,materialOptions={}) {
@@ -248,16 +249,19 @@ function addParkBox(x,y,z,sx,sy,sz,color,materialOptions={}) {
 }
 function addParkRamp(x,z,width,height,length) {
   const positions=[], indices=[];
-  const rows=24, cols=8;
+  const rows=32, cols=12;
+  const profile = (t) => {
+    if(t < 0.18) { const u=t/0.18; return height*(u*u*(3-2*u)); }
+    if(t < 0.68) return height;
+    const u=(t-0.68)/0.32;
+    return height*(1-u*u*(3-2*u));
+  };
   for(let j=0;j<=rows;j++){
-    const t=j/rows;
-    let h;
-    if(t<0.58){const u=t/0.58;h=height*(u*u*(3-2*u));}
-    else if(t<0.78) h=height;
-    else {const u=(t-0.78)/0.22;h=height*(1-u*u*(3-2*u));}
+    const t=j/rows, h=profile(t);
     for(let i=0;i<=cols;i++){
-      const x=(i/cols-.5)*width;
-      positions.push(x,Math.max(0,h-Math.abs(x)*0.025),-t*length);
+      const nx=i/cols-.5;
+      const crown=1-Math.pow(Math.abs(nx)*2,2)*.08;
+      positions.push(nx*width,h*crown,-t*length);
     }
   }
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
@@ -267,11 +271,12 @@ function addParkRamp(x,z,width,height,length) {
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setIndex(indices);geo.computeVertexNormals();
-  const ramp=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x9a6035,roughness:1,side:THREE.DoubleSide}));
+  const mat=new THREE.MeshStandardMaterial({color:0x9a6035,roughness:1,side:THREE.DoubleSide});
+  const ramp=new THREE.Mesh(geo,mat);
   ramp.position.set(x,0,z);parkObjects.add(ramp);
-  addParkBox(x,-.18,z-length*.5,width,.36,length,0x765034);
-  // Bright packed-dirt lip marker.
-  addParkBox(x,height+.035,z-length*.72,width*.72,.07,.16,0xc28a50);
+  // A solid packed-earth body sits directly below the rideable surface.
+  addParkBox(x,-.22,z-length*.5,width,.44,length,0x765034);
+  parkRamps.push({x,z,width,length,height,profile});
 }
 function addBerm(x,z,radius,angle=0) {
   const geo=new THREE.TorusGeometry(radius,1.1,8,40,Math.PI*0.9);
@@ -306,6 +311,7 @@ function buildBikePark() {
   if(parkBuilt)return;
   parkBuilt=true;
   parkObjects.clear();
+  parkRamps.length = 0;
   scene.background=new THREE.Color(0x9bc9df);
   ground.material.color.set(0x477044);
   ground.material.roughness=1;
@@ -314,8 +320,8 @@ function buildBikePark() {
   addParkBox(0,-.28,-82,190,.5,250,0x477044);
   // Winding packed-dirt riding lane, split into broad connected sections.
   const pathParts=[
-    [0,13,13,32],[0,-13,13,28],[2,-39,13,26],[5,-65,13,26],
-    [1,-91,13,26],[-4,-117,13,26],[-1,-143,13,26],[-1,-169,13,26]
+    [0,13,17,32],[0,-13,17,28],[2,-39,17,26],[5,-65,17,26],
+    [1,-91,17,26],[-4,-117,17,26],[-1,-143,17,26],[-1,-169,17,26]
   ];
   pathParts.forEach(([x,z,w,l])=>addParkBox(x,.015,z,w,.08,l,0x9b7049));
   // Main jump line: rollers, tabletop jumps and a larger finishing jump.
@@ -407,6 +413,27 @@ function animate(now) {
   verticalVelocity -= 13 * dt;
   jumpHeight = Math.max(0, jumpHeight + verticalVelocity * dt);
   if (jumpHeight === 0 && verticalVelocity < 0) verticalVelocity = 0;
+
+  // Park collision: keep the bike on the dirt lane and resolve ramp contact
+  // against the same profile used to build the visible mesh.
+  if (parkMode) {
+    const laneCenter = THREE.MathUtils.clamp((bike.position.z + 80) / -80, 0, 1);
+    const laneX = laneCenter < .25 ? 0 : laneCenter < .5 ? 2 : laneCenter < .75 ? 1 : -1;
+    bike.position.x = THREE.MathUtils.clamp(bike.position.x, laneX - 7.1, laneX + 7.1);
+    let rampSurface = 0;
+    for (const ramp of parkRamps) {
+      const t = (ramp.z - bike.position.z) / ramp.length;
+      if (t >= 0 && t <= 1 && Math.abs(bike.position.x - ramp.x) <= ramp.width * .5) {
+        const edge = Math.abs(bike.position.x - ramp.x) / (ramp.width * .5);
+        const surface = ramp.profile(t) * (1 - edge * edge * .08);
+        rampSurface = Math.max(rampSurface, surface);
+      }
+    }
+    if (jumpHeight < rampSurface) {
+      jumpHeight = rampSurface;
+      verticalVelocity = 0;
+    }
+  }
   bike.position.y = jumpHeight;
 
   rearWheel.rotation.x -= speed * dt * 2.2;
