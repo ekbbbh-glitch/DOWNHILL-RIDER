@@ -159,7 +159,9 @@ for(const side of [-1,1]){bar(crankRig,[side*.02,0,0],[side*.02,side*.34,0],.024
 const chainMat=new THREE.MeshStandardMaterial({color:0xc3c8c9,metalness:.75,roughness:.3});
 const chainLinks=new THREE.Group();bike.add(chainLinks);
 for(let i=0;i<30;i++){const t=i/29;const link=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.075),chainMat);link.position.set(-.145,.78,.08+t*.7);chainLinks.add(link);}
-const steeringBar=new THREE.Group();steeringBar.position.set(0,1.48,-.72);bike.add(steeringBar);\nbar(steeringBar,[-.43,0,0],[.43,0,0],.045,darkMat);\nconst rearCog=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,24),chainMat);rearCog.position.set(-.14,.78,.78);rearCog.rotation.y=Math.PI/2;bike.add(rearCog);
+const steeringBar=new THREE.Group();steeringBar.position.set(0,1.48,-.72);bike.add(steeringBar);
+bar(steeringBar,[-.43,0,0],[.43,0,0],.045,darkMat);
+const rearCog=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,24),chainMat);rearCog.position.set(-.14,.78,.78);rearCog.rotation.y=Math.PI/2;bike.add(rearCog);
 const legL=new THREE.Group(),legR=new THREE.Group();rider.add(legL,legR);
 legL.position.set(-.12,1.55,.23);legR.position.set(.12,1.55,.23);
 bar(legL,[0,0,0],[-.10,-.63,.12],.085,darkMat);bar(legL,[-.10,-.63,.12],[-.08,-.79,-.15],.075,darkMat);
@@ -378,10 +380,14 @@ addEventListener('keyup', (event) => { keys[event.code] = false; });
 
 const speedText = document.querySelector('#speed');
 const statusText = document.querySelector('#status');
-let cameraYaw = 0.54;\nlet airRotation=0;\nlet bikeLean=0;\nlet wheelSteer=0;
+let cameraYaw = 0.54;
+let airRotation=0;
+let bikeLean=0;
+let wheelSteer=0;
 let cameraPitch = 0.28;
 const cameraDistance = 9;
-renderer.domElement.addEventListener('click',()=>{if(parkMode && document.pointerLockElement!==renderer.domElement && renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});\ndocument.addEventListener('mousemove', (event) => {
+renderer.domElement.addEventListener('click',()=>{if(parkMode && document.pointerLockElement!==renderer.domElement && renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
+document.addEventListener('mousemove', (event) => {
   if (!parkMode || document.pointerLockElement !== renderer.domElement) return;
   cameraYaw -= event.movementX * 0.0025;
   cameraPitch = THREE.MathUtils.clamp(cameraPitch - event.movementY * 0.002, -0.12, 0.85);
@@ -415,7 +421,8 @@ function animate(now) {
   bikeLean=THREE.MathUtils.damp(bikeLean,-steer*.32,7,dt);
   bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,steer*.32,5,dt);
   bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,bikeLean,6,dt);
-  frontWheel.rotation.y=wheelSteer;\n  steeringBar.rotation.y=wheelSteer;
+  frontWheel.rotation.y=wheelSteer;
+  steeringBar.rotation.y=wheelSteer;
   const cadence=speed>.6?speed*.95:0;
   crankRig.rotation.x-=cadence*dt;rearCog.rotation.z-=cadence*dt;chainLinks.rotation.x-=cadence*dt*.18;
   legL.rotation.x=Math.sin(now*.001*cadence)*.28;legR.rotation.x=Math.sin(now*.001*cadence+Math.PI)*.28;
