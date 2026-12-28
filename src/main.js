@@ -229,7 +229,9 @@ document.querySelector('#park-one').addEventListener('click', () => {
     travelled = 0;
     camera.position.set(4.5, 4.2, 17.5);
     camera.lookAt(0, 1, 0);
-    document.querySelector('#status').textContent = 'PARK 1 • SÜRÜŞE HAZIR';
+    document.querySelector('#status').textContent = 'PARK 1 • W/A/S/D • FARE: KAMERA';
+    // Pointer Lock hides the cursor and routes mouse movement to the riding camera.
+    if (renderer.domElement.requestPointerLock) renderer.domElement.requestPointerLock();
   } catch (error) {
     console.error('PARK 1 açılamadı:', error);
     document.querySelector('#mode-hint').textContent = 'PARK AÇILAMADI — SAYFAYI YENİLE';
@@ -380,6 +382,14 @@ addEventListener('keyup', (event) => { keys[event.code] = false; });
 
 const speedText = document.querySelector('#speed');
 const statusText = document.querySelector('#status');
+let cameraYaw = 0.54;
+let cameraPitch = 0.28;
+const cameraDistance = 9;
+document.addEventListener('mousemove', (event) => {
+  if (!parkMode || document.pointerLockElement !== renderer.domElement) return;
+  cameraYaw -= event.movementX * 0.0025;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch - event.movementY * 0.002, -0.12, 0.85);
+});
 let speed = 0;
 let steer = 0;
 let verticalVelocity = 0;
@@ -440,13 +450,20 @@ function animate(now) {
   frontWheel.rotation.x -= speed * dt * 2.2;
 
   if (!menuMode && !showroomMode) {
-    const desiredCamera = new THREE.Vector3(
-      bike.position.x + 4.5,
-      bike.position.y + 3.2,
-      bike.position.z + 7.5
-    );
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-3.5 * dt));
-    camera.lookAt(bike.position.x, bike.position.y + 1.0, bike.position.z - (parkMode?5:1.5));
+    const target = new THREE.Vector3(bike.position.x, bike.position.y + 1.0, bike.position.z - (parkMode ? 1.5 : 1.5));
+    let desiredCamera;
+    if (parkMode) {
+      const horizontal = Math.cos(cameraPitch) * cameraDistance;
+      desiredCamera = new THREE.Vector3(
+        bike.position.x + Math.sin(cameraYaw) * horizontal,
+        bike.position.y + 1.0 + Math.sin(cameraPitch) * cameraDistance,
+        bike.position.z + Math.cos(cameraYaw) * horizontal
+      );
+    } else {
+      desiredCamera = new THREE.Vector3(bike.position.x + 4.5, bike.position.y + 3.2, bike.position.z + 7.5);
+    }
+    camera.position.lerp(desiredCamera, 1 - Math.exp(-5.5 * dt));
+    camera.lookAt(target);
   }
 
   speedText.textContent = String(Math.round(speed * 3.6));
