@@ -110,3 +110,37 @@ canvas{display:block}
 #reward-toast{position:absolute;top:125px;right:24px;padding:10px 14px;background:#101b13ef;border:1px solid #62dc80;color:#aaffba;font-size:13px;font-weight:900;opacity:0;transform:translateY(-8px);pointer-events:none}
 #reward-toast.show{animation:rewardPop 2.2s ease both}@keyframes rewardPop{0%{opacity:0;transform:translateY(-8px)}12%,78%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-5px)}}
 @media(max-width:600px){.career-top{padding:14px}.career-panel{width:92vw;margin-top:95px}.career-stats{gap:6px}.career-stats div{padding:13px 8px}.career-stats small{font-size:7px}.career-rewards{grid-template-columns:1fr}.hud-cash{right:14px;top:59px;font-size:11px}#reward-toast{right:14px;top:102px;font-size:11px}}
+
+
+/* Realistic wide-format rider garage */
+#garage-screen{position:fixed;inset:0;z-index:13;display:grid;grid-template-columns:minmax(220px,19vw) minmax(360px,1fr) minmax(250px,22vw);grid-template-rows:92px 1fr;background:linear-gradient(125deg,#171b1e,#30363a 45%,#141719);color:#f7f7f7;overflow:hidden}
+#garage-screen:before{content:"";position:absolute;inset:92px 0 0;background:repeating-linear-gradient(90deg,transparent 0 9.8%,#ffffff08 10%,transparent 10.2%),linear-gradient(180deg,#ffffff08,transparent 45%,#0008);pointer-events:none}
+.garage-topbar{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:0 28px;border-bottom:1px solid #ffffff25;background:#0d1012e8;z-index:2}
+#garage-back{justify-self:start;background:#202629;border:1px solid #778087;color:#fff;padding:12px 18px;font-size:11px;font-weight:900;letter-spacing:1px;cursor:pointer}
+.garage-brand{text-align:center;font-size:23px;font-weight:1000;letter-spacing:3px}.garage-brand span{color:#d71920}.garage-brand small{display:block;margin-top:4px;color:#899196;font-size:8px;letter-spacing:3px}
+.garage-wallet{justify-self:end;color:#9aa3a8;font-size:9px;letter-spacing:2px;text-align:right}.garage-wallet strong{display:block;color:#9cffb3;font-size:20px;margin-top:5px}
+.garage-bike-list,.garage-customize{z-index:1;padding:35px 22px;background:#111619b8;min-width:0}
+.garage-bike-list{border-right:1px solid #ffffff1c}.garage-customize{border-left:1px solid #ffffff1c}
+.garage-eyebrow{color:#d71920;font-size:9px;font-weight:900;letter-spacing:3px;margin:0 0 8px}
+.garage-bike-list h2,.garage-customize h2{font-size:19px;letter-spacing:2px;margin:0 0 25px}
+.garage-bike-option{width:100%;display:grid;grid-template-columns:45px 1fr;gap:10px;align-items:center;text-align:left;padding:15px 10px;margin-bottom:12px;background:linear-gradient(120deg,#30383d,#1a2024);border:1px solid #566067;color:#fff;cursor:pointer;position:relative}
+.garage-bike-option.selected{border-color:#e31b23;box-shadow:inset 3px 0 #e31b23,0 7px 20px #0006}
+.garage-bike-icon{font-size:31px;grid-row:span 2}.garage-bike-option b,.garage-bike-option small{display:block}.garage-bike-option b{font-size:10px;letter-spacing:.7px}.garage-bike-option small{font-size:8px;color:#9ea8ad;margin-top:5px;letter-spacing:1px}
+.garage-bike-option em{grid-column:2;font-size:8px;color:#9cffb3;font-style:normal;letter-spacing:1.5px}
+#garage-dealer-link{width:100%;margin-top:12px;padding:13px 8px;background:transparent;border:1px dashed #777;color:#ddd;font-size:9px;font-weight:900;letter-spacing:1px;cursor:pointer}
+.garage-showcase{position:relative;z-index:1;min-width:0}
+.garage-model-heading{position:absolute;top:32px;left:50%;transform:translateX(-50%);width:90%;text-align:center;pointer-events:none}
+.garage-model-heading>span{color:#b6c0c4;font-size:9px;letter-spacing:4px}.garage-model-heading h1{font-size:clamp(23px,3vw,39px);letter-spacing:4px;margin:8px 0}.garage-model-heading h1 b{color:#e31b23}.garage-model-heading p{color:#aeb7bb;font-size:11px;margin:0}
+.garage-platform-label{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);padding:9px 15px;border:1px solid #ffffff38;background:#1119;color:#e4e7e8;font-size:8px;letter-spacing:3px;white-space:nowrap}
+.garage-bottom-hint{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);font-size:8px;letter-spacing:2px;color:#8d979c;white-space:nowrap}
+.garage-custom-card,.garage-spec-card{padding:16px 13px;margin-bottom:15px;background:#ffffff08;border:1px solid #ffffff19}
+.garage-custom-card h3,.garage-spec-card h3{font-size:10px;letter-spacing:2px;margin:0 0 8px}.garage-custom-card p{font-size:9px;color:#9ba5aa;margin:0 0 14px}
+#garage-colors{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#garage-colors button{width:32px;height:32px;border-radius:50%;background:var(--swatch);border:2px solid #737d82;cursor:pointer;box-shadow:0 3px 8px #0007}
+#garage-colors button.selected{outline:2px solid #fff;outline-offset:2px}
+.garage-spec-card div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid #ffffff14;font-size:8px;letter-spacing:.7px}
+.garage-spec-card div span{color:#9da7ac}.garage-spec-card div b{color:#f4f4f4;text-align:right}
+#garage-select-bike{width:100%;padding:15px 8px;border:0;background:linear-gradient(100deg,#d71920,#a80f17);color:white;font-size:10px;font-weight:1000;letter-spacing:1.5px;cursor:pointer;box-shadow:0 4px 0 #65070c}
+#garage-message{min-height:28px;color:#aeb8bd;font-size:9px;line-height:1.5;text-align:center}
+@media(max-width:900px){#garage-screen{grid-template-columns:180px minmax(250px,1fr) 205px}.garage-bike-list,.garage-customize{padding:25px 12px}.garage-brand{font-size:17px}.garage-topbar{padding:0 14px}}
+@media(max-width:650px){#garage-screen{grid-template-columns:112px minmax(0,1fr);grid-template-rows:70px 1fr;overflow:auto}.garage-topbar{grid-column:1/-1;padding:0 8px;grid-template-columns:auto 1fr auto}.garage-brand{font-size:12px;letter-spacing:1px}.garage-brand small{font-size:6px;letter-spacing:1px}.garage-wallet{font-size:7px}.garage-wallet strong{font-size:13px}#garage-back{padding:9px 7px;font-size:8px}.garage-bike-list{padding:22px 7px}.garage-bike-list h2{font-size:12px}.garage-bike-option{grid-template-columns:1fr;padding:8px 5px;gap:5px;text-align:center}.garage-bike-icon{font-size:22px}.garage-bike-option b{font-size:8px}.garage-bike-option small{font-size:6px}.garage-bike-option em{grid-column:1;font-size:7px}.garage-showcase{min-height:65vh}.garage-model-heading{top:18px}.garage-model-heading h1{font-size:19px}.garage-model-heading p{font-size:9px}.garage-platform-label{bottom:9%;font-size:6px}.garage-bottom-hint{bottom:3%;font-size:6px}.garage-customize{grid-column:1/-1;border-left:0;border-top:1px solid #ffffff22;padding:18px}.garage-customize h2{font-size:15px;margin-bottom:12px}.garage-custom-card,.garage-spec-card{display:inline-block;vertical-align:top;width:48%;margin-right:1%;padding:10px}.garage-spec-card{margin-right:0}#garage-colors{grid-template-columns:repeat(4,1fr);gap:8px}#garage-colors button{width:25px;height:25px}.garage-custom-card h3,.garage-spec-card h3{font-size:8px}#garage-select-bike{margin-top:8px}}
