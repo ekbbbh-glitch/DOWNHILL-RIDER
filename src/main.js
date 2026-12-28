@@ -165,10 +165,8 @@ const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), helmetMat)
 helmet.scale.set(1, 0.72, 1.1);
 helmet.position.set(0, 2.23, -0.19);
 rider.add(helmet);
-bar(rider, [-0.12,1.88,0.02], [-0.35,1.48,-0.61], 0.075, jersey);
-bar(rider, [0.12,1.88,0.02], [0.35,1.48,-0.61], 0.075, jersey);
-bar(rider, [-0.08,1.58,0.22], [-0.2,0.91,0.38], 0.085, darkMat);
-bar(rider, [0.08,1.58,0.22], [0.2,0.91,0.38], 0.085, darkMat);
+// Kollar ve bacaklar aşağıda ayrı eklemlenmiş gruplar olarak oluşturulur;
+ // sabit kopyalar eklenmez, böylece çift/bozuk uzuv görünümü oluşmaz.
 
 // Animated drivetrain and articulated rider controls.
 const crankRig=new THREE.Group();crankRig.position.set(0,.78,.05);bike.add(crankRig);
@@ -504,9 +502,15 @@ function animate(now) {
   bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,bikeLean,6,dt);
   frontSteeringPivot.rotation.y=wheelSteer;
   steeringBar.rotation.y=wheelSteer;
-  const cadence=speed>.6?speed*.95:0;
-  crankRig.rotation.x-=cadence*dt;rearCog.rotation.z-=cadence*dt;chainLinks.rotation.x-=cadence*dt*.18;
-  legL.rotation.x=Math.sin(now*.001*cadence)*.28;legR.rotation.x=Math.sin(now*.001*cadence+Math.PI)*.28;
+  // Pedal hızı gerçekçi bisiklet kadansına yakın tutulur; ayaklar
+  // krankla aynı fazı takip eder, bağımsız hızlı salınmaz.
+  const cadence=speed>.6?speed*.34:0;
+  crankRig.rotation.x-=cadence*dt;
+  rearCog.rotation.z-=cadence*dt;
+  chainLinks.rotation.x-=cadence*dt*.18;
+  const pedalPhase=crankRig.rotation.x;
+  legL.rotation.x=Math.sin(pedalPhase)*.34;
+  legR.rotation.x=Math.sin(pedalPhase+Math.PI)*.34;
   rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,-steer*.08,6,dt);
   armL.rotation.z=THREE.MathUtils.damp(armL.rotation.z,steer*.1,7,dt);armR.rotation.z=THREE.MathUtils.damp(armR.rotation.z,steer*.1,7,dt);
   // Space yalnızca yeni tuş basışında zıplatır; basılı tutmak tekrar tekrar zıplatmaz.
@@ -601,16 +605,16 @@ function animate(now) {
     const target = new THREE.Vector3(bike.position.x, bike.position.y + 1.0, bike.position.z - (parkMode ? 1.5 : 1.5));
     let desiredCamera;
     if (parkMode && firstPersonCamera) {
-      desiredCamera = new THREE.Vector3(
-        bike.position.x + steer * 0.12,
-        bike.position.y + 2.02,
-        bike.position.z - 0.38
+      // Kamera sürücünün başına bağlanır. Fare hareketi bisikletin
+      // yönünden bağımsız bakış açısını sağa-sola ve yukarı-aşağı çevirir.
+      desiredCamera = bike.localToWorld(new THREE.Vector3(0, 2.02, -0.22));
+      const localLook = new THREE.Vector3(
+        Math.sin(cameraYaw) * Math.cos(cameraPitch),
+        Math.sin(cameraPitch),
+        -Math.cos(cameraYaw) * Math.cos(cameraPitch)
       );
-      target.set(
-        bike.position.x + Math.sin(bike.rotation.y) * 0.8,
-        bike.position.y + 1.85,
-        bike.position.z - 12
-      );
+      const worldLook = localLook.applyQuaternion(bike.quaternion).normalize();
+      target.copy(desiredCamera).add(worldLook.multiplyScalar(24));
     } else if (parkMode) {
       const horizontal = Math.cos(cameraPitch) * cameraDistance;
       desiredCamera = new THREE.Vector3(
