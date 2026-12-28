@@ -269,6 +269,18 @@ document.querySelector('#buy-bike').addEventListener('click',()=>{
  cashAmount.textContent=playerCash.toLocaleString('tr-TR');buy.textContent='SATIN ALINDI';buy.disabled=true;
  message.textContent=(magma?'BIANCHI MAGMA':'DOWNHILL BİSİKLET')+' GARAJINA EKLENDİ';
 });
+function returnToMainMenu(){
+ if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+ parkMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;
+ hud.classList.add('hidden');modeSelect.classList.add('hidden');dealerScreen.classList.add('hidden');
+ menu.style.display='block';notice.textContent='';
+ bike.position.set(0,0,0);bike.rotation.set(0,0,0);bike.visible=true;
+ downhillBike.position.set(0,0,0);downhillBike.rotation.set(0,0,0);downhillBike.visible=false;
+ scene.background=new THREE.Color(0x168bd0);ground.material.color.set(0x168bd0);
+ camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);
+}
+document.querySelector('#return-menu').addEventListener('click',returnToMainMenu);
+document.querySelector('#return-menu-game').addEventListener('click',returnToMainMenu);
 document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');menu.style.display='block';showroomMode=false;bike.rotation.y=0;downhillBike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
 document.querySelectorAll('.menu-button').forEach((button) => {
   button.addEventListener('click', () => {
