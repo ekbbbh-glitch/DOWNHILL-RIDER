@@ -287,6 +287,7 @@ document.querySelector('#buy-bike').addEventListener('click',()=>{
  message.textContent=(magma?'BIANCHI MAGMA':'DOWNHILL BİSİKLET')+' GARAJINA EKLENDİ';
 });
 function returnToMainMenu(){
+ document.querySelector('#career-screen').classList.add('hidden');
  if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
  parkMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;
  hud.classList.add('hidden');modeSelect.classList.add('hidden');dealerScreen.classList.add('hidden');
@@ -305,7 +306,7 @@ document.querySelectorAll('.menu-button').forEach((button) => {
   button.addEventListener('click', () => {
     const action = button.dataset.action;
     if (action === 'dealer') {
-      menu.style.display='none';dealerScreen.classList.remove('hidden');showroomMode=true;rider.visible=false;
+      document.querySelector('#career-screen').classList.add('hidden');menu.style.display='none';dealerScreen.classList.remove('hidden');showroomMode=true;rider.visible=false;
       bike.position.set(0,0,0);bike.rotation.set(0,0,0);downhillBike.position.set(0,0,0);downhillBike.rotation.set(0,0,0);selectedDealerBike='magma';updateDealerSelection();scene.background=new THREE.Color(0x24272b);ground.material.color.set(0x34383c);
       camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1.0,0);return;
     }
