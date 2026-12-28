@@ -161,11 +161,14 @@ const chainLinks=new THREE.Group();bike.add(chainLinks);
 for(let i=0;i<30;i++){const t=i/29;const link=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.075),chainMat);link.position.set(-.145,.78,.08+t*.7);chainLinks.add(link);}
 const steeringBar=new THREE.Group();steeringBar.position.set(0,1.48,-.72);bike.add(steeringBar);\nbar(steeringBar,[-.43,0,0],[.43,0,0],.045,darkMat);\nconst rearCog=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,24),chainMat);rearCog.position.set(-.14,.78,.78);rearCog.rotation.y=Math.PI/2;bike.add(rearCog);
 const legL=new THREE.Group(),legR=new THREE.Group();rider.add(legL,legR);
-bar(legL,[-.12,1.55,.23],[-.22,.92,.35],.085,darkMat);bar(legL,[-.22,.92,.35],[-.2,.76,.08],.075,darkMat);
-bar(legR,[.12,1.55,.23],[.22,.92,.35],.085,darkMat);bar(legR,[.22,.92,.35],[.2,.76,.08],.075,darkMat);
+legL.position.set(-.12,1.55,.23);legR.position.set(.12,1.55,.23);
+bar(legL,[0,0,0],[-.10,-.63,.12],.085,darkMat);bar(legL,[-.10,-.63,.12],[-.08,-.79,-.15],.075,darkMat);
+bar(legR,[0,0,0],[.10,-.63,.12],.085,darkMat);bar(legR,[.10,-.63,.12],[.08,-.79,-.15],.075,darkMat);
 const armL=new THREE.Group(),armR=new THREE.Group();rider.add(armL,armR);
-bar(armL,[-.12,1.88,.02],[-.35,1.48,-.61],.075,jersey);bar(armL,[-.35,1.48,-.61],[-.22,1.46,-.72],.055,skinMat);
-bar(armR,[.12,1.88,.02],[.35,1.48,-.61],.075,jersey);bar(armR,[.35,1.48,-.61],[.22,1.46,-.72],.055,skinMat);
+armL.position.set(-.12,1.88,.02);armR.position.set(.12,1.88,.02);
+bar(armL,[0,0,0],[-.23,-.40,-.59],.075,jersey);bar(armL,[-.23,-.40,-.59],[-.10,-.42,-.70],.055,skinMat);
+bar(armR,[0,0,0],[.23,-.40,-.59],.075,jersey);bar(armR,[.23,-.40,-.59],[.10,-.42,-.70],.055,skinMat);
+
 const menu = document.querySelector('#main-menu');
 const modeSelect = document.querySelector('#mode-select');
 let menuMode = true;
