@@ -666,7 +666,14 @@ function animate(now) {
   // İniş darbesi ve parkur titreşimleri süspansiyona kuvvet uygular.
   const airborne = jumpHeight > 0.08;
   let impact = 0;
-  if (wasAirborne && !airborne) impact = Math.min(1.25, Math.abs(previousVerticalVelocity) * 0.075);
+  if(airborne){airtimeSeconds+=dt;currentJumpRotation=Math.max(currentJumpRotation,Math.abs(airRotation));}
+  if(wasAirborne&&!airborne){
+    impact=Math.min(1.25,Math.abs(previousVerticalVelocity)*.075);careerStats.jumps++;
+    if(currentJumpRotation>=Math.PI*1.7){careerStats.tricks++;addCash(500,'takla tamamlandı');}
+    if(airtimeSeconds>=1.15)addCash(300,'uzun atlayış');
+    if(impact<.55&&airtimeSeconds>.35)addCash(250,'temiz iniş');
+    saveProfile();airtimeSeconds=0;currentJumpRotation=0;
+  }
   wasAirborne = airborne;
   previousVerticalVelocity = verticalVelocity;
   const ridingBump = !airborne && parkMode
