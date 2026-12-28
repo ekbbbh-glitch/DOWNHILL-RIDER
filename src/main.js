@@ -187,6 +187,38 @@ armL.position.set(-.12,1.88,.02);armR.position.set(.12,1.88,.02);
 bar(armL,[0,0,0],[-.23,-.40,-.59],.075,jersey);bar(armL,[-.23,-.40,-.59],[-.10,-.42,-.70],.055,skinMat);
 bar(armR,[0,0,0],[.23,-.40,-.59],.075,jersey);bar(armR,[.23,-.40,-.59],[.10,-.42,-.70],.055,skinMat);
 
+// Bayi için ikinci model: çift süspansiyonlu downhill bisiklet.
+// Ana sürüş bisikletinden bağımsız showroom kopyasıdır.
+const downhillBike = bike.clone(true);
+downhillBike.position.set(0,0,0);
+downhillBike.visible = false;
+scene.add(downhillBike);
+const dhFrameMat = new THREE.MeshStandardMaterial({color:0xe32636,metalness:.22,roughness:.48});
+const dhMetalMat = new THREE.MeshStandardMaterial({color:0xc5cbd0,metalness:.78,roughness:.27});
+const dhDarkMat = new THREE.MeshStandardMaterial({color:0x171a1d,roughness:.8});
+// Güçlendirilmiş arka üçgen ve mafsallı bağlantı.
+bar(downhillBike,[-.12,.78,.78],[-.12,.76,.30],.065,dhFrameMat);
+bar(downhillBike,[.12,.78,.78],[.12,.76,.30],.065,dhFrameMat);
+bar(downhillBike,[-.12,.76,.30],[0,1.12,-.53],.052,dhFrameMat);
+bar(downhillBike,[.12,.76,.30],[0,1.12,-.53],.052,dhFrameMat);
+bar(downhillBike,[-.14,.78,.78],[0,1.02,.18],.045,dhFrameMat);
+bar(downhillBike,[.14,.78,.78],[0,1.02,.18],.045,dhFrameMat);
+// Arka amortisör: gövde, parlak piston ve görünür helezon yayı.
+bar(downhillBike,[0,1.03,.22],[0,1.27,.03],.095,dhDarkMat);
+bar(downhillBike,[0,1.03,.22],[0,1.27,.03],.025,dhMetalMat);
+const shockSpring=new THREE.Group();
+const shockStart=new THREE.Vector3(0,1.04,.21),shockEnd=new THREE.Vector3(0,1.26,.04);
+const shockAxis=new THREE.Vector3().subVectors(shockEnd,shockStart);
+const springMesh=new THREE.Mesh(new THREE.TorusGeometry(.052,.012,6,10),new THREE.MeshStandardMaterial({color:0xf2bd32,metalness:.55,roughness:.3}));
+for(let i=0;i<8;i++){const ring=springMesh.clone();ring.position.copy(shockStart).addScaledVector(shockAxis,(i+.5)/8);ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),shockAxis.clone().normalize());shockSpring.add(ring);}
+downhillBike.add(shockSpring);
+// İki tarafta maşa bağlantı pivotları ve arka fren diski.
+for(const side of [-1,1]){
+ const pivot=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.045,16),dhMetalMat);pivot.rotation.x=Math.PI/2;pivot.position.set(side*.15,.78,.78);downhillBike.add(pivot);
+ bar(downhillBike,[side*.13,.79,.76],[side*.13,1.02,.18],.035,dhMetalMat,8);
+}
+const rearDisc=new THREE.Mesh(new THREE.TorusGeometry(.19,.014,5,28),dhMetalMat);rearDisc.position.set(0,.53,.78);downhillBike.add(rearDisc);
+
 const menu = document.querySelector('#main-menu');
 const modeSelect = document.querySelector('#mode-select');
 let menuMode = true;
@@ -200,6 +232,8 @@ const dealerScreen = document.querySelector('#dealer-screen');
 const cashAmount = document.querySelector('#cash-amount');
 let playerCash = 30000;
 let bikeOwned = false;
+let downhillOwned = false;
+let selectedDealerBike = 'magma';
 let showroomMode = false;
 let dragStartX = 0;
 const turntable = document.querySelector('.turntable');
@@ -208,15 +242,38 @@ const swatchMaterials = swatchColors.map(color => new THREE.Color(color));
 const swatchWrap = document.querySelector('#color-swatches');
 swatchColors.forEach((color,index)=>{const swatch=document.createElement('button');swatch.className='color-swatch'+(index===0?' selected':'');swatch.style.background=color;swatch.setAttribute('aria-label','Bisiklet rengi '+(index+1));swatch.addEventListener('click',()=>{document.querySelectorAll('.color-swatch').forEach(x=>x.classList.remove('selected'));swatch.classList.add('selected');frameMat.color.copy(swatchMaterials[index]);});swatchWrap.appendChild(swatch);});
 turntable.addEventListener('pointerdown',event=>{dragStartX=event.clientX;turntable.setPointerCapture(event.pointerId);});
-turntable.addEventListener('pointermove',event=>{if(event.buttons===1){const delta=event.clientX-dragStartX;bike.rotation.y+=delta*0.012;dragStartX=event.clientX;}});
-document.querySelector('#buy-bike').addEventListener('click',()=>{const message=document.querySelector('#purchase-message');const buy=document.querySelector('#buy-bike');if(bikeOwned){message.textContent='BIANCHI MAGMA ZATEN SENİN';return;}if(playerCash<20000){message.textContent='YETERLİ PARAN YOK';return;}playerCash-=20000;bikeOwned=true;cashAmount.textContent=playerCash.toLocaleString('tr-TR');buy.textContent='SATIN ALINDI';buy.disabled=true;message.textContent='BIANCHI MAGMA GARAJINA EKLENDİ';});
-document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');menu.style.display='block';showroomMode=false;bike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
+turntable.addEventListener('pointermove',event=>{if(event.buttons===1){const delta=event.clientX-dragStartX;bike.rotation.y+=delta*0.012;downhillBike.rotation.y+=delta*0.012;dragStartX=event.clientX;}});
+function updateDealerSelection(){
+ const magma=selectedDealerBike==='magma';bike.visible=magma;downhillBike.visible=!magma;
+ document.querySelector('#bianchi-card').classList.toggle('selected',magma);
+ document.querySelector('#downhill-card').classList.toggle('selected',!magma);
+ document.querySelector('#dealer-model-name').innerHTML=magma?'BIANCHI <span>MAGMA</span>':'DOWNHILL <span>FULL SUSPENSION</span>';
+ document.querySelector('#dealer-model-spec').textContent=magma?'HARDTAIL • FRONT SUSPENSION':'DOWNHILL • FRONT + REAR SUSPENSION';
+ document.querySelector('#dealer-price').textContent=magma?'20.000 ₺':'45.000 ₺';
+ const buy=document.querySelector('#buy-bike');const owned=magma?bikeOwned:downhillOwned;
+ buy.textContent=owned?'SATIN ALINDI':'SATIN AL';buy.disabled=owned;
+ document.querySelector('#purchase-message').textContent=magma?'BIANCHI MAGMA • 2026':'FULL SUSPENSION DOWNHILL • 2026';
+ document.querySelector('#color-picker').style.display=magma?'block':'none';
+}
+document.querySelector('#bianchi-card').addEventListener('click',()=>{selectedDealerBike='magma';updateDealerSelection();});
+document.querySelector('#downhill-card').addEventListener('click',()=>{selectedDealerBike='downhill';updateDealerSelection();});
+document.querySelector('#buy-bike').addEventListener('click',()=>{
+ const magma=selectedDealerBike==='magma',price=magma?20000:45000;
+ const owned=magma?bikeOwned:downhillOwned;
+ const message=document.querySelector('#purchase-message'),buy=document.querySelector('#buy-bike');
+ if(owned){message.textContent='BU BİSİKLET ZATEN GARAJINDA';return;}
+ if(playerCash<price){message.textContent='YETERLİ PARAN YOK';return;}
+ playerCash-=price;if(magma)bikeOwned=true;else downhillOwned=true;
+ cashAmount.textContent=playerCash.toLocaleString('tr-TR');buy.textContent='SATIN ALINDI';buy.disabled=true;
+ message.textContent=(magma?'BIANCHI MAGMA':'DOWNHILL BİSİKLET')+' GARAJINA EKLENDİ';
+});
+document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');menu.style.display='block';showroomMode=false;bike.rotation.y=0;downhillBike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
 document.querySelectorAll('.menu-button').forEach((button) => {
   button.addEventListener('click', () => {
     const action = button.dataset.action;
     if (action === 'dealer') {
       menu.style.display='none';dealerScreen.classList.remove('hidden');showroomMode=true;rider.visible=false;
-      bike.position.set(0,0,0);bike.rotation.set(0,0,0);scene.background=new THREE.Color(0x24272b);ground.material.color.set(0x34383c);
+      bike.position.set(0,0,0);bike.rotation.set(0,0,0);downhillBike.position.set(0,0,0);downhillBike.rotation.set(0,0,0);selectedDealerBike='magma';updateDealerSelection();scene.background=new THREE.Color(0x24272b);ground.material.color.set(0x34383c);
       camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1.0,0);return;
     }
     if (action === 'play') {
