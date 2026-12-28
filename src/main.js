@@ -93,6 +93,13 @@ function createWheel(z) {
 
 const rearWheel = createWheel(0.78);
 const frontWheel = createWheel(-0.82);
+// Ön tekerin kendi yönlendirme mafsalı: tekerin temel 90° dönüşünü korur.
+bike.remove(frontWheel);
+const frontSteeringPivot = new THREE.Group();
+frontSteeringPivot.position.set(0,0.53,-0.82);
+bike.add(frontSteeringPivot);
+frontWheel.position.set(0,0,0);
+frontSteeringPivot.add(frontWheel);
 
 // Frame, fork, saddle, pedals and handlebar.
 bar(bike, [0,0.53,0.78], [0,0.78,0.05], 0.055, frameMat);
@@ -271,11 +278,15 @@ function addParkBox(x,y,z,sx,sy,sz,color,materialOptions={}) {
 function addParkRamp(x,z,width,height,length) {
   const positions=[], indices=[];
   const rows=32, cols=12;
+  // Uzun ve yumuşak yükseliş, kısa düz tabla ve belirgin kalkış dudağı.
   const profile = (t) => {
-    if(t < 0.18) { const u=t/0.18; return height*(u*u*(3-2*u)); }
-    if(t < 0.68) return height;
-    const u=(t-0.68)/0.32;
-    return height*(1-u*u*(3-2*u));
+    if (t < 0.72) {
+      const u = t / 0.72;
+      return height * (u * u * (3 - 2 * u));
+    }
+    if (t < 0.84) return height;
+    const u = (t - 0.84) / 0.16;
+    return height * (1 - u * u * (3 - 2 * u));
   };
   for(let j=0;j<=rows;j++){
     const t=j/rows, h=profile(t);
@@ -297,7 +308,7 @@ function addParkRamp(x,z,width,height,length) {
   ramp.position.set(x,0,z);parkObjects.add(ramp);
   // A solid packed-earth body sits directly below the rideable surface.
   addParkBox(x,-.22,z-length*.5,width,.44,length,0x765034);
-  parkRamps.push({x,z,width,length,height,profile});
+  parkRamps.push({x,z,width,length,height,profile,launched:false});
 }
 function addBerm(x,z,radius,angle=0) {
   const geo=new THREE.TorusGeometry(radius,1.1,8,40,Math.PI*0.9);
@@ -346,8 +357,13 @@ function buildBikePark() {
       const lane=addParkBox((x1+x2)/2+offset,.025,(z1+z2)/2,width,.12,len,color);lane.rotation.y=angle;
     }
   }
-  addParkRamp(-1,1,11,1.0,7);addParkRamp(2,-23,11,1.8,9);addParkRamp(6,-48,12,2.6,12);
-  addParkRamp(6,-72,11,1.5,9);addParkRamp(0,-101,12,3.0,13);addParkRamp(-5,-130,11,2.0,10);addParkRamp(0,-161,13,3.8,16);
+  addParkRamp(-1,1,12,1.5,10);
+  addParkRamp(2,-23,12,2.2,12);
+  addParkRamp(6,-48,13,3.2,15);
+  addParkRamp(6,-72,12,2.0,12);
+  addParkRamp(0,-101,13,3.8,17);
+  addParkRamp(-5,-130,12,2.8,14);
+  addParkRamp(0,-161,14,4.6,20);
   addBerm(18,-39,11,.25);addBerm(-18,-112,12,-.45);addBerm(17,-151,10,.4);
   for(let i=0;i<10;i++){
     const z=-10-i*16,side=i%2?1:-1;
@@ -372,7 +388,14 @@ function buildBikePark() {
   addParkBox(0,2,-190,18,.35,.4,0x25292d);
 }
 const keys = Object.create(null);
+let firstPersonCamera = false;
 addEventListener('keydown', (event) => {
+  if (event.code === 'KeyV' && !event.repeat && parkMode) {
+    firstPersonCamera = !firstPersonCamera;
+    document.querySelector('#status').textContent = firstPersonCamera
+      ? 'BİRİNCİ ŞAHIS • V: DIŞ KAMERA'
+      : 'DIŞ KAMERA • V: İÇ KAMERA';
+  }
   keys[event.code] = true;
   if (event.code === 'Space') event.preventDefault();
 });
@@ -386,6 +409,7 @@ let bikeLean=0;
 let wheelSteer=0;
 let cameraPitch = 0.28;
 const cameraDistance = 9;
+let rampLaunchCooldown = 0;
 renderer.domElement.addEventListener('click',()=>{if(parkMode && document.pointerLockElement!==renderer.domElement && renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 document.addEventListener('mousemove', (event) => {
   if (!parkMode || document.pointerLockElement !== renderer.domElement) return;
@@ -421,7 +445,7 @@ function animate(now) {
   bikeLean=THREE.MathUtils.damp(bikeLean,-steer*.32,7,dt);
   bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,steer*.32,5,dt);
   bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,bikeLean,6,dt);
-  frontWheel.rotation.y=wheelSteer;
+  frontSteeringPivot.rotation.y=wheelSteer;
   steeringBar.rotation.y=wheelSteer;
   const cadence=speed>.6?speed*.95:0;
   crankRig.rotation.x-=cadence*dt;rearCog.rotation.z-=cadence*dt;chainLinks.rotation.x-=cadence*dt*.18;
@@ -431,13 +455,7 @@ function animate(now) {
   if(keys.Space&&jumpHeight<=.001)verticalVelocity=6.8;
   verticalVelocity-=13*dt;jumpHeight=Math.max(0,jumpHeight+verticalVelocity*dt);
   if(jumpHeight===0&&verticalVelocity<0)verticalVelocity=0;
-  if(parkMode&&jumpHeight<.12){
-    for(const ramp of parkRamps){const t=(ramp.z-bike.position.z)/ramp.length;
-      if(t>=.02&&t<=.2&&Math.abs(bike.position.x-ramp.x)<ramp.width*.43&&speed>7){
-        verticalVelocity=Math.max(verticalVelocity,Math.min(12,5.5+speed*.32));break;
-      }
-    }
-  }
+  rampLaunchCooldown = Math.max(0, rampLaunchCooldown - dt);
   if(jumpHeight>.15){
     if(keys.KeyQ)airRotation+=dt*3.2;if(keys.KeyE)airRotation-=dt*3.2;
     bike.rotation.x=airRotation;
@@ -453,13 +471,25 @@ function animate(now) {
     let rampSurface = 0;
     for (const ramp of parkRamps) {
       const t = (ramp.z - bike.position.z) / ramp.length;
-      if (t >= 0 && t <= 1 && Math.abs(bike.position.x - ramp.x) <= ramp.width * .5) {
-        const edge = Math.abs(bike.position.x - ramp.x) / (ramp.width * .5);
-        const surface = ramp.profile(t) * (1 - edge * edge * .08);
-        rampSurface = Math.max(rampSurface, surface);
+      const onRamp = t >= 0 && t <= 1 &&
+        Math.abs(bike.position.x - ramp.x) <= ramp.width * .5;
+      if (!onRamp) {
+        if (t > 1.05) ramp.launched = false;
+        continue;
+      }
+      const edge = Math.abs(bike.position.x - ramp.x) / (ramp.width * .5);
+      const surface = ramp.profile(t) * (1 - edge * edge * .08);
+      rampSurface = Math.max(rampSurface, surface);
+
+      // Kalkış dudağına ulaşınca yalnızca bir kez güçlü sıçrama uygula.
+      if (t >= .72 && t <= .88 && speed > 5 && !ramp.launched && rampLaunchCooldown <= 0) {
+        ramp.launched = true;
+        rampLaunchCooldown = 0.9;
+        jumpHeight = Math.max(jumpHeight, surface);
+        verticalVelocity = Math.max(verticalVelocity, 5.5 + speed * .48);
       }
     }
-    if (jumpHeight < rampSurface) {
+    if (jumpHeight < rampSurface && verticalVelocity <= 0) {
       jumpHeight = rampSurface;
       verticalVelocity = 0;
     }
@@ -472,7 +502,18 @@ function animate(now) {
   if (!menuMode && !showroomMode) {
     const target = new THREE.Vector3(bike.position.x, bike.position.y + 1.0, bike.position.z - (parkMode ? 1.5 : 1.5));
     let desiredCamera;
-    if (parkMode) {
+    if (parkMode && firstPersonCamera) {
+      desiredCamera = new THREE.Vector3(
+        bike.position.x + steer * 0.12,
+        bike.position.y + 2.02,
+        bike.position.z - 0.38
+      );
+      target.set(
+        bike.position.x + Math.sin(bike.rotation.y) * 0.8,
+        bike.position.y + 1.85,
+        bike.position.z - 12
+      );
+    } else if (parkMode) {
       const horizontal = Math.cos(cameraPitch) * cameraDistance;
       desiredCamera = new THREE.Vector3(
         bike.position.x + Math.sin(cameraYaw) * horizontal,
