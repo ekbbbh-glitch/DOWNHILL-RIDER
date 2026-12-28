@@ -70,3 +70,18 @@ canvas{display:block}
 .turntable{background:transparent;border:0;box-shadow:none}
 .turntable:before{inset:0;border:2px dashed #b9c0c6;box-shadow:0 0 16px #fff4}
 .turntable span{bottom:-7%;text-shadow:0 2px 8px #000}
+
+
+/* Bike park selection */
+#park-list{position:absolute;z-index:7;top:27%;left:50%;transform:translateX(-50%);width:min(100%,260px);display:flex;justify-content:center;pointer-events:auto}
+#park-list.hidden{display:none!important}
+.park-card{width:210px;padding:0;border:2px solid #e51d2a;background:#111820;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;box-shadow:0 12px 30px #000b;transition:transform .18s ease,box-shadow .18s ease}
+.park-card:hover,.park-card:focus-visible{transform:translateY(-6px) scale(1.025);box-shadow:0 0 22px #e51d2a88,0 16px 34px #000c;outline:none}
+.park-preview{position:relative;display:block;width:100%;height:285px;overflow:hidden;background:#252a2e}
+.park-preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.park-preview:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0002,transparent 45%,#0007)}
+.park-card strong{display:block;padding:14px 8px;font-size:19px;letter-spacing:4px;text-align:center;background:linear-gradient(90deg,#b50e18,#ed202b,#a90b13);text-shadow:0 2px 5px #000}
+.park-graffiti{position:absolute;z-index:2;font-size:20px;font-weight:1000;font-style:italic;line-height:.9;letter-spacing:1px;color:#fff;text-shadow:2px 3px 0 #d71920,-1px -1px 0 #1676d2,0 2px 9px #000;pointer-events:none}
+.graffiti-a{left:9px;top:18px;transform:rotate(-10deg)}
+.graffiti-b{right:7px;bottom:22px;transform:rotate(9deg);font-size:17px;color:#f8e65a}
+@media(max-width:600px){#park-list{top:28%;width:180px}.park-card{width:160px}.park-preview{height:220px}.park-card strong{font-size:16px;padding:11px}.park-graffiti{font-size:15px}.graffiti-b{font-size:13px}}
