@@ -153,6 +153,26 @@ bar(rider, [0.12,1.88,0.02], [0.35,1.48,-0.61], 0.075, jersey);
 bar(rider, [-0.08,1.58,0.22], [-0.2,0.91,0.38], 0.085, darkMat);
 bar(rider, [0.08,1.58,0.22], [0.2,0.91,0.38], 0.085, darkMat);
 
+const menu = document.querySelector('#main-menu');
+const hud = document.querySelector('#hud');
+const notice = document.querySelector('#menu-notice');
+document.querySelectorAll('.menu-button').forEach((button) => {
+  button.addEventListener('click', () => {
+    const action = button.dataset.action;
+    if (action === 'play') {
+      menu.style.display = 'none';
+      hud.classList.remove('hidden');
+      return;
+    }
+    const messages = {
+      settings: 'AYARLAR — YAKINDA',
+      dealer: 'BAYİ — YAKINDA',
+      garage: 'GARAJ — YAKINDA'
+    };
+    notice.textContent = messages[action] || '';
+  });
+});
+
 const keys = Object.create(null);
 addEventListener('keydown', (event) => {
   keys[event.code] = true;
