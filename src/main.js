@@ -287,38 +287,66 @@ function addParkBox(x,y,z,sx,sy,sz,color,materialOptions={}) {
   mesh.position.set(x,y,z); parkObjects.add(mesh); return mesh;
 }
 function addParkRamp(x,z,width,height,length) {
-  const positions=[], indices=[];
-  const rows=32, cols=12;
-  // Uzun ve yumuşak yükseliş, kısa düz tabla ve belirgin kalkış dudağı.
+  // Kırmızı, yükseltilmiş metal ızgara rampa: yan kirişler, enine
+  // kaydırmaz ızgara çıtaları, taşıyıcı ayaklar ve çapraz destekler.
+  const redMetal = new THREE.MeshStandardMaterial({color:0x9f171b,metalness:.48,roughness:.52});
+  const redEdge = new THREE.MeshStandardMaterial({color:0x6f1014,metalness:.38,roughness:.62});
+  const gridMetal = new THREE.MeshStandardMaterial({color:0xb72b2b,metalness:.35,roughness:.68});
   const profile = (t) => {
-    if (t < 0.72) {
-      const u = t / 0.72;
-      return height * (u * u * (3 - 2 * u));
+    if (t < .78) {
+      const u=t/.78;
+      return height*(u*u*(3-2*u));
     }
-    if (t < 0.84) return height;
-    const u = (t - 0.84) / 0.16;
-    return height * (1 - u * u * (3 - 2 * u));
+    const u=(t-.78)/.22;
+    return height*(1-u*u*(3-2*u));
   };
-  for(let j=0;j<=rows;j++){
-    const t=j/rows, h=profile(t);
-    for(let i=0;i<=cols;i++){
-      const nx=i/cols-.5;
-      const crown=1-Math.pow(Math.abs(nx)*2,2)*.08;
-      positions.push(nx*width,h*crown,-t*length);
+  const surfaceY=(t)=>profile(t);
+  const surfaceZ=(t)=>z-t*length;
+  // İki kalın yan şase kirişi boyunca eğimli taşıyıcılar.
+  for(const side of [-1,1]) {
+    const railPoints=[];
+    for(let i=0;i<=12;i++){const t=i/12;railPoints.push(new THREE.Vector3(x+side*(width/2-.12),surfaceY(t)+.02,surfaceZ(t)));}
+    const railGeo=new THREE.BufferGeometry().setFromPoints(railPoints);
+    parkObjects.add(new THREE.Line(railGeo,new THREE.LineBasicMaterial({color:0x651014})));
+    for(let i=0;i<12;i++){
+      const a=railPoints[i],b=railPoints[i+1];
+      bar(parkObjects,a.toArray(),b.toArray(),.075,redMetal,8);
     }
   }
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-    const a=j*(cols+1)+i,b=a+cols+1;
-    indices.push(a,b,a+1,b,b+1,a+1);
+  // Enine metal ızgara basamakları; aralarında boşluk kalır, asfalt/toprak
+  // gibi dolu bir yüzey oluşturmaz.
+  for(let i=0;i<=30;i++){
+    const t=i/30, y=surfaceY(t)+.035, zz=surfaceZ(t);
+    bar(parkObjects,[x-width/2+.12,y,zz],[x+width/2-.12,y,zz],.035,gridMetal,6);
   }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geo.setIndex(indices);geo.computeVertexNormals();
-  const mat=new THREE.MeshStandardMaterial({color:0x9a6035,roughness:1,side:THREE.DoubleSide});
-  const ramp=new THREE.Mesh(geo,mat);
-  ramp.position.set(x,0,z);parkObjects.add(ramp);
-  // A solid packed-earth body sits directly below the rideable surface.
-  addParkBox(x,-.22,z-length*.5,width,.44,length,0x765034);
+  // Izgaranın altında uzunlamasına ince taşıyıcı lama ve ara kayıtlar.
+  for(const side of [-.32,0,.32]){
+    const pts=[];
+    for(let i=0;i<=12;i++){const t=i/12;pts.push(new THREE.Vector3(x+side*width,surfaceY(t)-.035,surfaceZ(t)));}
+    parkObjects.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x771216})));
+  }
+  // Yüksek uçtan alçak uca kadar ayaklar; zemine basan taban plakaları.
+  for(const t of [.16,.39,.62,.84]){
+    const yy=surfaceY(t), zz=surfaceZ(t);
+    const legHeight=Math.max(.18,yy-.08);
+    for(const side of [-1,1]){
+      const px=x+side*(width/2-.22);
+      bar(parkObjects,[px,.04,zz],[px,yy-.02,zz],.065,redMetal,8);
+      const foot=addParkBox(px,.045,zz,.38,.09,.42,0x4a4d50,{metalness:.45,roughness:.6});
+      foot.rotation.y=0;
+    }
+    // Ayak çiftleri arasındaki çapraz X destekleri.
+    const nextT=Math.min(1,t+.14), nextZ=surfaceZ(nextT);
+    const nextY=Math.max(.08,surfaceY(nextT));
+    for(const side of [-1,1]){
+      const px=x+side*(width/2-.22);
+      bar(parkObjects,[px,.12,zz],[px,nextY-.08,nextZ],.035,redEdge,6);
+      bar(parkObjects,[px,nextY-.08,zz],[px,.12,nextZ],.035,redEdge,6);
+    }
+  }
+  // Alt girişte kırmızı dolu sac dudak, referans fotoğraftaki gibi.
+  const lip=addParkBox(x,.09,z-length+.34,width,.16,.72,0xb3262b,{metalness:.28,roughness:.72});
+  lip.rotation.x=-.06;
   parkRamps.push({x,z,width,length,height,profile,launched:false});
 }
 function addBerm(x,z,radius,angle=0) {
@@ -511,11 +539,15 @@ function animate(now) {
       rampSurface = Math.max(rampSurface, surface);
 
       // Kalkış dudağına ulaşınca yalnızca bir kez güçlü sıçrama uygula.
-      if (t >= .72 && t <= .88 && speed > 5 && !ramp.launched && rampLaunchCooldown <= 0) {
+      // Yalnızca tekerlekler rampaya temas ederken kalkış yap.
+      // Havada başka rampanın hacmine girilmesi yeni bir zıplama başlatamaz.
+      const groundedOnThisRamp = verticalVelocity <= 0 && jumpHeight <= surface + .10;
+      if (t >= .72 && t <= .88 && speed > 5 && groundedOnThisRamp &&
+          !ramp.launched && rampLaunchCooldown <= 0) {
         ramp.launched = true;
-        rampLaunchCooldown = 0.9;
-        jumpHeight = Math.max(jumpHeight, surface);
-        verticalVelocity = Math.max(verticalVelocity, 5.5 + speed * .48);
+        rampLaunchCooldown = .9;
+        jumpHeight = surface;
+        verticalVelocity = 5.5 + speed * .48;
       }
     }
     // Ramp yüzeyi havadayken bisikleti yukarı doğru tekrar yakalayıp
