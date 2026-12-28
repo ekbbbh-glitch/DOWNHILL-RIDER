@@ -496,8 +496,9 @@ function animate(now) {
   }
   bike.position.y = jumpHeight;
 
-  rearWheel.rotation.x -= speed * dt * 2.2;
-  frontWheel.rotation.x -= speed * dt * 2.2;
+  // Tekerleklerin dönme ekseni kendi yerel Z eksenidir; ön mafsal yönünü korur.
+  rearWheel.rotation.z -= speed * dt * 2.2;
+  frontWheel.rotation.z -= speed * dt * 2.2;
 
   if (!menuMode && !showroomMode) {
     const target = new THREE.Vector3(bike.position.x, bike.position.y + 1.0, bike.position.z - (parkMode ? 1.5 : 1.5));
