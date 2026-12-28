@@ -154,7 +154,7 @@ bar(rider, [0.12,1.88,0.02], [0.35,1.48,-0.61], 0.075, jersey);
 bar(rider, [-0.08,1.58,0.22], [-0.2,0.91,0.38], 0.085, darkMat);
 bar(rider, [0.08,1.58,0.22], [0.2,0.91,0.38], 0.085, darkMat);
 
-const menu = document.querySelector('#main-menu');
+const menu = document.querySelector('#main-menu');\nconst modeSelect = document.querySelector('#mode-select');
 let menuMode = true;
 rider.visible = false;
 // Ana menü kamerası: bisiklet dik, tek başına ve ekranın sağ tarafında görünür.
