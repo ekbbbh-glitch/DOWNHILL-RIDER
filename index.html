@@ -50,6 +50,7 @@
         </div></section>
         <section class="garage-spec-card"><h3>BİSİKLET ÖZELLİKLERİ</h3><div><span>SÜSPANSİYON</span><b id="garage-suspension">ÖN</b></div><div><span>KULLANIM</span><b id="garage-usage">TRAIL</b></div><div><span>ŞASİ</span><b id="garage-frame">ALÜMİNYUM</b></div></section>
         <button id="garage-select-bike">BU BİSİKLETİ KULLAN</button><p id="garage-message">Seçili bisikletin hazır.</p>
+      <section class="garage-custom-card garage-upgrades"><h3>SÜSPANSİYONLAR</h3><p>10 farklı ön maşa + arka amortisör seti. Satın al, performansını değiştir ve bisikletine tak.</p><div class="active-upgrade">TAKILI SET: <b id="garage-suspension-active">Factory Trail 140</b></div><div id="garage-suspensions"></div><button id="garage-upgrade-action">BU SETİ TAK</button><small id="garage-upgrade-note">Stok süspansiyon takılı.</small></section><section class="garage-custom-card garage-upgrades"><h3>KASKLAR</h3><p>Downhill ve freeride tam yüz kask koleksiyonu.</p><div id="garage-helmets"></div><button id="garage-helmet-action">KASKI TAK</button><small id="garage-helmet-note">Takılı kask.</small></section>
       </aside>
     </section>
     <section id="career-screen" class="hidden">
@@ -61,11 +62,11 @@
     </section>
     <section id="dealer-screen" class="hidden">
       <div class="dealer-backdrop"><div class="graffiti graffiti-left">RIDE<br>HARD</div><div class="garage-doors"><i></i><i></i><i></i></div><div class="graffiti graffiti-right">NO<br>LIMITS</div></div><header class="dealer-top"><button id="dealer-back">← ANA MENÜ</button><div class="cash-display">💵 <strong id="cash-amount" class="cash-value">30.000</strong></div></header>
-      <aside class="bike-catalog"><h2>BİSİKLET BAYİ</h2><button class="bike-card selected" id="bianchi-card"><span class="bike-thumb">🚵</span><strong>BIANCHI MAGMA</strong><small>ÖN SÜSPANSİYONLU</small><b>20.000 ₺</b></button>
-      <button class="bike-card" id="downhill-card"><span class="bike-thumb">🚵‍♂️</span><strong>DOWNHILL PRO</strong><small>ÇİFT SÜSPANSİYONLU</small><b>45.000 ₺</b></button></aside>
+      <aside class="bike-catalog"><h2>BAYİ KATALOĞU</h2><nav class="dealer-tabs"><button data-dealer-tab="bikes" class="selected">BİSİKLETLER</button><button data-dealer-tab="helmets">KASKLAR</button></nav><div id="dealer-bike-catalog"><button class="bike-card selected" id="bianchi-card"><span class="bike-thumb">🚵</span><strong>BIANCHI MAGMA</strong><small>ÖN SÜSPANSİYONLU</small><b>20.000 ₺</b></button>
+      <button class="bike-card" id="downhill-card"><span class="bike-thumb">🚵‍♂️</span><strong>DOWNHILL PRO</strong><small>ÇİFT SÜSPANSİYONLU</small><b>45.000 ₺</b></button></div><div id="dealer-helmet-catalog" class="hidden"><div id="helmet-catalog-grid" class="helmet-catalog-grid"></div></div></aside>
       <div class="showroom-title" id="dealer-model-name">BIANCHI <span>MAGMA</span><small id="dealer-model-spec">HARDTAIL • FRONT SUSPENSION</small></div>
       <div class="turntable" aria-label="Bisiklet modelini fareyle döndür"><span>360° MODELİ İNCELE</span></div>
-      <div class="color-picker" id="color-picker"><h3>RENK SEÇ</h3><div id="color-swatches"></div></div>
+      <div class="color-picker" id="color-picker"><h3>RENK SEÇ</h3><div id="color-swatches"></div></div><div id="helmet-purchase-panel" class="hidden"><h3 id="dealer-helmet-name">SUMMIT FULL-FACE</h3><p id="dealer-helmet-brand">DOWNHILL • FULL FACE</p><strong id="dealer-helmet-price">2.800 ₺</strong><button id="buy-helmet">SATIN AL</button></div>
       <div class="bike-purchase"><strong id="dealer-price">20.000 ₺</strong><button id="buy-bike">SATIN AL</button><small id="purchase-message">BIANCHI MAGMA • 2026</small></div>
     </section>
     <div id="mode-select" class="hidden" aria-label="Sürüş modu seçimi">
