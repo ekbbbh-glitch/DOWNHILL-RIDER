@@ -250,6 +250,7 @@ function saveProfile(){
  try { localStorage.setItem(profileKey,JSON.stringify({cash:playerCash,bikeOwned,downhillOwned,bikeColor,activeBikeType,...careerStats})); } catch(error) {}
  document.querySelectorAll('.cash-value').forEach(el=>el.textContent=playerCash.toLocaleString('tr-TR')+' ₺');
  const c=document.querySelector('#career-cash');if(c)c.textContent=playerCash.toLocaleString('tr-TR')+' ₺';
+ const gc=document.querySelector('#garage-cash');if(gc)gc.textContent=playerCash.toLocaleString('tr-TR')+' ₺';
  const d=document.querySelector('#career-distance');if(d)d.textContent=(careerStats.distance/1000).toFixed(2)+' km';
  const j=document.querySelector('#career-jumps');if(j)j.textContent=careerStats.jumps;
  const t=document.querySelector('#career-tricks');if(t)t.textContent=careerStats.tricks;
@@ -311,10 +312,11 @@ document.querySelector('#return-menu-game').addEventListener('click',returnToMai
 document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');menu.style.display='block';showroomMode=false;bike.rotation.y=0;downhillBike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
 function openGarage(){
  menu.style.display='none';dealerScreen.classList.add('hidden');document.querySelector('#career-screen').classList.add('hidden');
- document.querySelector('#garage-screen').classList.remove('hidden');showroomMode=true;menuMode=true;rider.visible=false;
+ document.querySelector('#garage-screen').classList.remove('hidden');showroomMode=true;menuMode=true;rider.visible=false;selectedDealerBike=activeBikeType;
  bike.position.set(0,0,0);downhillBike.position.set(0,0,0);bike.rotation.set(0,0,0);downhillBike.rotation.set(0,0,0);
  scene.background=new THREE.Color(0x33383c);ground.material.color.set(0x41474b);
  camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1,0);updateGarageSelection();saveProfile();
+ document.querySelectorAll('#garage-colors button').forEach(x=>x.classList.toggle('selected',x.dataset.bikeColor===bikeColor));
 }
 function updateGarageSelection(){
  const down=selectedDealerBike==='downhill';
@@ -322,7 +324,7 @@ function updateGarageSelection(){
  document.querySelector('#garage-magma').classList.toggle('selected',!down);
  document.querySelector('#garage-downhill').classList.toggle('selected',down);
  document.querySelector('#garage-magma-status').textContent=activeBikeType==='magma'?'AKTİF':'SAHİP';
- document.querySelector('#garage-downhill-status').textContent=downhillOwned?'SAHİP':'KİLİTLİ';
+ document.querySelector('#garage-downhill-status').textContent=downhillOwned?(activeBikeType==='downhill'?'AKTİF':'SAHİP'):'KİLİTLİ';
  document.querySelector('#garage-model-type').textContent=down?'DOWNHILL / FULL SUSPENSION':'HARDTAIL / TRAIL';
  document.querySelector('#garage-model-name').innerHTML=down?'DOWNHILL <b>PRO</b>':'BIANCHI <b>MAGMA</b>';
  document.querySelector('#garage-model-desc').textContent=down?'Agresif inişler ve büyük atlayışlar için.':'Her gün sürüş ve akıcı parkurlar için.';
