@@ -159,7 +159,7 @@ for(const side of [-1,1]){bar(crankRig,[side*.02,0,0],[side*.02,side*.34,0],.024
 const chainMat=new THREE.MeshStandardMaterial({color:0xc3c8c9,metalness:.75,roughness:.3});
 const chainLinks=new THREE.Group();bike.add(chainLinks);
 for(let i=0;i<30;i++){const t=i/29;const link=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.075),chainMat);link.position.set(-.145,.78,.08+t*.7);chainLinks.add(link);}
-const rearCog=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,24),chainMat);rearCog.position.set(-.14,.78,.78);rearCog.rotation.y=Math.PI/2;bike.add(rearCog);
+const steeringBar=new THREE.Group();steeringBar.position.set(0,1.48,-.72);bike.add(steeringBar);\nbar(steeringBar,[-.43,0,0],[.43,0,0],.045,darkMat);\nconst rearCog=new THREE.Mesh(new THREE.TorusGeometry(.105,.012,5,24),chainMat);rearCog.position.set(-.14,.78,.78);rearCog.rotation.y=Math.PI/2;bike.add(rearCog);
 const legL=new THREE.Group(),legR=new THREE.Group();rider.add(legL,legR);
 bar(legL,[-.12,1.55,.23],[-.22,.92,.35],.085,darkMat);bar(legL,[-.22,.92,.35],[-.2,.76,.08],.075,darkMat);
 bar(legR,[.12,1.55,.23],[.22,.92,.35],.085,darkMat);bar(legR,[.22,.92,.35],[.2,.76,.08],.075,darkMat);
@@ -412,9 +412,9 @@ function animate(now) {
   bikeLean=THREE.MathUtils.damp(bikeLean,-steer*.32,7,dt);
   bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,steer*.32,5,dt);
   bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,bikeLean,6,dt);
-  frontWheel.rotation.y=wheelSteer;
+  frontWheel.rotation.y=wheelSteer;\n  steeringBar.rotation.y=wheelSteer;
   const cadence=speed>.6?speed*.95:0;
-  crankRig.rotation.x-=cadence*dt;rearCog.rotation.z-=cadence*dt;
+  crankRig.rotation.x-=cadence*dt;rearCog.rotation.z-=cadence*dt;chainLinks.rotation.x-=cadence*dt*.18;
   legL.rotation.x=Math.sin(now*.001*cadence)*.28;legR.rotation.x=Math.sin(now*.001*cadence+Math.PI)*.28;
   rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,-steer*.08,6,dt);
   armL.rotation.z=THREE.MathUtils.damp(armL.rotation.z,steer*.1,7,dt);armR.rotation.z=THREE.MathUtils.damp(armR.rotation.z,steer*.1,7,dt);
@@ -431,7 +431,7 @@ function animate(now) {
   if(jumpHeight>.15){
     if(keys.KeyQ)airRotation+=dt*3.2;if(keys.KeyE)airRotation-=dt*3.2;
     bike.rotation.x=airRotation;
-    bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,keys.KeyA?-.48:keys.KeyD?.48:bikeLean,5,dt);
+    bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,keys.KeyA ? -.48 : keys.KeyD ? .48 : bikeLean,5,dt);
   }else{airRotation=0;bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,0,7,dt);}
 
   // Park collision: keep the bike on the dirt lane and resolve ramp contact
