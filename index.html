@@ -3,16 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#168bd0" />
+  <meta name="theme-color" content="#d71920" />
   <title>DOWNHILL RIDER</title>
 </head>
 <body>
   <div id="app">
-    <div id="hud">
+    <div id="main-menu">
+      <div class="menu-brand">DOWNHILL <span>RIDER</span><small>RIDE YOUR LINE</small></div>
+      <nav class="menu-buttons" aria-label="Ana menü">
+        <button class="menu-button active" data-action="play">OYNA</button>
+        <button class="menu-button" data-action="settings">AYARLAR</button>
+        <button class="menu-button" data-action="dealer">BAYİ</button>
+        <button class="menu-button" data-action="garage">GARAJ</button>
+      </nav>
+      <div class="menu-bike-label">SÜRÜŞE HAZIR</div>
+    </div>
+    <div id="menu-notice" aria-live="polite"></div>
+    <div id="hud" class="hidden">
       <div class="logo">DOWNHILL <span>RIDER</span></div>
       <div class="speed"><strong id="speed">0</strong><small>KM/H</small></div>
-      <div class="controls">W / ↑ HIZLAN&nbsp;&nbsp; S / ↓ FREN&nbsp;&nbsp; A D / ← → DÖN&nbsp;&nbsp; SPACE ZIPLA</div>
-      <div id="status">Sürmek için W tuşuna bas</div>
+      <div id="status">Sürüş başladı</div>
     </div>
   </div>
   <script type="module" src="/src/main.js"></script>
