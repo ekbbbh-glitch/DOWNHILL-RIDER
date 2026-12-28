@@ -28,6 +28,12 @@ ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.04;
 scene.add(ground);
 
+const showroomPlatform = new THREE.Mesh(new THREE.CylinderGeometry(2.05,2.15,0.16,64),new THREE.MeshStandardMaterial({color:0x454a4f,metalness:0.45,roughness:0.45}));
+showroomPlatform.position.set(0,0.04,0);
+scene.add(showroomPlatform);
+const platformEdge = new THREE.Mesh(new THREE.TorusGeometry(2.04,0.035,8,64),new THREE.MeshStandardMaterial({color:0xb9c0c6,metalness:0.7,roughness:0.3}));
+platformEdge.rotation.x=Math.PI/2;platformEdge.position.y=0.13;scene.add(platformEdge);
+
 const bike = new THREE.Group();
 scene.add(bike);
 
