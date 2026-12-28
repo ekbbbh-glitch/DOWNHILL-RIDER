@@ -237,9 +237,11 @@ let savedProfile={};
 try { savedProfile=JSON.parse(localStorage.getItem(profileKey)||'{}')||{}; } catch(error) { savedProfile={}; }
 let playerCash=Number.isFinite(savedProfile.cash)?Math.max(0,savedProfile.cash):30000;
 let bikeOwned=!!savedProfile.bikeOwned,downhillOwned=!!savedProfile.downhillOwned;
+let bikeColor=savedProfile.bikeColor||'#d8f044';
+frameMat.color.set(bikeColor);
 let careerStats={distance:Math.max(0,savedProfile.distance||0),jumps:Math.max(0,savedProfile.jumps||0),tricks:Math.max(0,savedProfile.tricks||0)};
 function saveProfile(){
- try { localStorage.setItem(profileKey,JSON.stringify({cash:playerCash,bikeOwned,downhillOwned,...careerStats})); } catch(error) {}
+ try { localStorage.setItem(profileKey,JSON.stringify({cash:playerCash,bikeOwned,downhillOwned,bikeColor,...careerStats})); } catch(error) {}
  document.querySelectorAll('.cash-value').forEach(el=>el.textContent=playerCash.toLocaleString('tr-TR')+' ₺');
  const c=document.querySelector('#career-cash');if(c)c.textContent=playerCash.toLocaleString('tr-TR')+' ₺';
  const d=document.querySelector('#career-distance');if(d)d.textContent=(careerStats.distance/1000).toFixed(2)+' km';
@@ -291,7 +293,7 @@ function returnToMainMenu(){
  document.querySelector('#career-screen').classList.add('hidden');
  if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
  parkMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;
- hud.classList.add('hidden');modeSelect.classList.add('hidden');dealerScreen.classList.add('hidden');
+ hud.classList.add('hidden');modeSelect.classList.add('hidden');dealerScreen.classList.add('hidden');document.querySelector('#garage-screen').classList.add('hidden');
  menu.style.display='block';notice.textContent='';
  bike.position.set(0,0,0);bike.rotation.set(0,0,0);bike.visible=true;
  downhillBike.position.set(0,0,0);downhillBike.rotation.set(0,0,0);downhillBike.visible=false;
@@ -301,6 +303,37 @@ function returnToMainMenu(){
 document.querySelector('#return-menu').addEventListener('click',returnToMainMenu);
 document.querySelector('#return-menu-game').addEventListener('click',returnToMainMenu);
 document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');menu.style.display='block';showroomMode=false;bike.rotation.y=0;downhillBike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
+function openGarage(){
+ menu.style.display='none';dealerScreen.classList.add('hidden');document.querySelector('#career-screen').classList.add('hidden');
+ document.querySelector('#garage-screen').classList.remove('hidden');showroomMode=true;menuMode=true;rider.visible=false;
+ bike.position.set(0,0,0);downhillBike.position.set(0,0,0);bike.rotation.set(0,0,0);downhillBike.rotation.set(0,0,0);
+ scene.background=new THREE.Color(0x33383c);ground.material.color.set(0x41474b);
+ camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1,0);updateGarageSelection();saveProfile();
+}
+function updateGarageSelection(){
+ const down=selectedDealerBike==='downhill';
+ bike.visible=!down;downhillBike.visible=down;
+ document.querySelector('#garage-magma').classList.toggle('selected',!down);
+ document.querySelector('#garage-downhill').classList.toggle('selected',down);
+ document.querySelector('#garage-magma-status').textContent='AKTİF';
+ document.querySelector('#garage-downhill-status').textContent=downhillOwned?'SAHİP':'KİLİTLİ';
+ document.querySelector('#garage-model-type').textContent=down?'DOWNHILL / FULL SUSPENSION':'HARDTAIL / TRAIL';
+ document.querySelector('#garage-model-name').innerHTML=down?'DOWNHILL <b>PRO</b>':'BIANCHI <b>MAGMA</b>';
+ document.querySelector('#garage-model-desc').textContent=down?'Agresif inişler ve büyük atlayışlar için.':'Her gün sürüş ve akıcı parkurlar için.';
+ document.querySelector('#garage-suspension').textContent=down?'ÖN + ARKA':'ÖN';
+ document.querySelector('#garage-usage').textContent=down?'DOWNHILL':'TRAIL';
+ document.querySelector('#garage-frame').textContent=down?'GÜÇLENDİRİLMİŞ':'ALÜMİNYUM';
+ document.querySelector('#garage-select-bike').textContent=down&&!downhillOwned?'BAYİDEN SATIN AL':'BU BİSİKLETİ KULLAN';
+ document.querySelector('#garage-message').textContent=down&&!downhillOwned?'Bu bisiklet henüz koleksiyonunda değil.':'Seçili bisikletin hazır.';
+ document.querySelector('#garage-cash').textContent=playerCash.toLocaleString('tr-TR')+' ₺';
+}
+document.querySelector('#garage-back').addEventListener('click',returnToMainMenu);
+document.querySelector('#garage-dealer-link').addEventListener('click',()=>{document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');showroomMode=true;selectedDealerBike='magma';updateDealerSelection();camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1,0);});
+document.querySelector('#garage-magma').addEventListener('click',()=>{selectedDealerBike='magma';updateGarageSelection();});
+document.querySelector('#garage-downhill').addEventListener('click',()=>{selectedDealerBike='downhill';updateGarageSelection();});
+document.querySelector('#garage-select-bike').addEventListener('click',()=>{if(selectedDealerBike==='downhill'&&!downhillOwned){document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');selectedDealerBike='downhill';updateDealerSelection();return;}document.querySelector('#garage-message').textContent='SÜRÜŞ İÇİN '+(selectedDealerBike==='downhill'?'DOWNHILL PRO':'BIANCHI MAGMA')+' SEÇİLDİ.';});
+document.querySelectorAll('#garage-colors [data-bike-color]').forEach(button=>button.addEventListener('click',()=>{bikeColor=button.dataset.bikeColor;frameMat.color.set(bikeColor);document.querySelectorAll('#garage-colors button').forEach(x=>x.classList.toggle('selected',x===button));saveProfile();}));
+
 document.querySelector('#career-back').addEventListener('click',()=>{document.querySelector('#career-screen').classList.add('hidden');menu.style.display='block';});
 document.querySelector('#career-open').addEventListener('click',()=>{menu.style.display='none';document.querySelector('#career-screen').classList.remove('hidden');saveProfile();});
 document.querySelectorAll('.menu-button').forEach((button) => {
@@ -311,6 +344,7 @@ document.querySelectorAll('.menu-button').forEach((button) => {
       bike.position.set(0,0,0);bike.rotation.set(0,0,0);downhillBike.position.set(0,0,0);downhillBike.rotation.set(0,0,0);selectedDealerBike='magma';updateDealerSelection();scene.background=new THREE.Color(0x24272b);ground.material.color.set(0x34383c);
       camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1.0,0);return;
     }
+    if(action==='garage'){openGarage();return;}
     if (action === 'play') {
       menu.style.display = 'none';
       modeSelect.classList.remove('hidden');
