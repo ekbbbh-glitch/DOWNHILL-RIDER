@@ -91,3 +91,8 @@ canvas{display:block}
 .graffiti-a{left:9px;top:18px;transform:rotate(-10deg)}
 .graffiti-b{right:7px;bottom:22px;transform:rotate(9deg);font-size:17px;color:#f8e65a}
 @media(max-width:600px){#park-list{top:28%;width:180px}.park-card{width:160px}.park-preview{height:220px}.park-card strong{font-size:16px;padding:11px}.park-graffiti{font-size:15px}.graffiti-b{font-size:13px}}
+
+.return-menu{position:absolute;z-index:20;top:22px;left:22px;padding:12px 17px;border:1px solid #fff8;background:linear-gradient(110deg,#d71920,#970d14);color:#fff;font-size:12px;font-weight:900;letter-spacing:1.5px;cursor:pointer;box-shadow:0 4px 0 #65070c,0 8px 18px #0008;pointer-events:auto}
+.return-menu:hover{filter:brightness(1.2);transform:translateY(-2px)}
+#return-menu-game{position:fixed;top:20px;left:20px}
+#return-menu{position:absolute;top:24px;left:24px}
