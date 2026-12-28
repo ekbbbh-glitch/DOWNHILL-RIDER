@@ -491,10 +491,16 @@ function animate(now) {
 
   const steeringInput=(left?1:0)-(right?1:0);
   steer=THREE.MathUtils.damp(steer,steeringInput,5,dt);
-  bike.position.x+=steer*speed*.12*dt;bike.position.z-=speed*dt;travelled+=speed*dt;
-  wheelSteer=THREE.MathUtils.damp(wheelSteer,steer*.42,8,dt);
+  // Bisikletin burnu nereye bakıyorsa hareket de o yöne gider.
+  // Önce gövde yönünü güncelle, ardından yerel -Z ileri vektörünü dünyaya çevir.
+  const targetYaw = steer * 0.62;
+  bike.rotation.y = THREE.MathUtils.damp(bike.rotation.y, targetYaw, 3.8, dt);
+  const heading = bike.rotation.y;
+  bike.position.x -= Math.sin(heading) * speed * dt;
+  bike.position.z -= Math.cos(heading) * speed * dt;
+  travelled += speed * dt;
+  wheelSteer=THREE.MathUtils.damp(wheelSteer,steer*.48,8,dt);
   bikeLean=THREE.MathUtils.damp(bikeLean,-steer*.32,7,dt);
-  bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,steer*.32,5,dt);
   bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,bikeLean,6,dt);
   frontSteeringPivot.rotation.y=wheelSteer;
   steeringBar.rotation.y=wheelSteer;
