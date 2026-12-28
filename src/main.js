@@ -299,6 +299,8 @@ function returnToMainMenu(){
 document.querySelector('#return-menu').addEventListener('click',returnToMainMenu);
 document.querySelector('#return-menu-game').addEventListener('click',returnToMainMenu);
 document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');menu.style.display='block';showroomMode=false;bike.rotation.y=0;downhillBike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
+document.querySelector('#career-back').addEventListener('click',()=>{document.querySelector('#career-screen').classList.add('hidden');menu.style.display='block';});
+document.querySelector('#career-open').addEventListener('click',()=>{menu.style.display='none';document.querySelector('#career-screen').classList.remove('hidden');saveProfile();});
 document.querySelectorAll('.menu-button').forEach((button) => {
   button.addEventListener('click', () => {
     const action = button.dataset.action;
