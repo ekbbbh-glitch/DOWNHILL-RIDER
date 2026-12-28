@@ -12,14 +12,22 @@
       <div class="menu-brand">DOWNHILL <span>RIDER</span><small>RIDE YOUR LINE</small></div>
       <nav class="menu-buttons" aria-label="Ana menü">
         <button class="menu-button active" data-action="play">OYNA</button>
+        <button class="menu-button" id="career-open" data-action="career">KARİYER</button>
         <button class="menu-button" data-action="settings">AYARLAR</button>
         <button class="menu-button" data-action="dealer">BAYİ</button>
         <button class="menu-button" data-action="garage">GARAJ</button>
       </nav>
       <div class="menu-bike-label">SÜRÜŞE HAZIR</div>
     </div>
+    <section id="career-screen" class="hidden">
+      <header class="career-top"><button id="career-back">← ANA MENÜ</button><div class="career-balance">BAKİYE <strong id="career-cash">30.000 ₺</strong></div></header>
+      <div class="career-panel"><p class="career-kicker">DOWNHILL RIDER / RIDER PROFILE</p><h1>SÜRÜCÜ <span>KARİYERİ</span></h1>
+        <div class="career-stats"><div><strong id="career-distance">0.00 km</strong><small>TOPLAM MESAFE</small></div><div><strong id="career-jumps">0</strong><small>ATIŞ / ZIPLAMA</small></div><div><strong id="career-tricks">0</strong><small>TAKLA</small></div></div>
+        <h2>PARA KAZANMA YOLLARI</h2><div class="career-rewards"><p><b>250 ₺</b><span>Her 100 metre sürüş</span></p><p><b>500 ₺</b><span>Havada tam takla</span></p><p><b>300 ₺</b><span>Uzun atlayış (1,15 sn+)</span></p><p><b>250 ₺</b><span>Temiz iniş</span></p></div>
+        <p class="career-save-note">İlerlemen ve paran bu tarayıcıda otomatik kaydedilir.</p></div>
+    </section>
     <section id="dealer-screen" class="hidden">
-      <div class="dealer-backdrop"><div class="graffiti graffiti-left">RIDE<br>HARD</div><div class="garage-doors"><i></i><i></i><i></i></div><div class="graffiti graffiti-right">NO<br>LIMITS</div></div><header class="dealer-top"><button id="dealer-back">← ANA MENÜ</button><div class="cash-display">💵 <strong id="cash-amount">30.000</strong></div></header>
+      <div class="dealer-backdrop"><div class="graffiti graffiti-left">RIDE<br>HARD</div><div class="garage-doors"><i></i><i></i><i></i></div><div class="graffiti graffiti-right">NO<br>LIMITS</div></div><header class="dealer-top"><button id="dealer-back">← ANA MENÜ</button><div class="cash-display">💵 <strong id="cash-amount" class="cash-value">30.000</strong></div></header>
       <aside class="bike-catalog"><h2>BİSİKLET BAYİ</h2><button class="bike-card selected" id="bianchi-card"><span class="bike-thumb">🚵</span><strong>BIANCHI MAGMA</strong><small>ÖN SÜSPANSİYONLU</small><b>20.000 ₺</b></button>
       <button class="bike-card" id="downhill-card"><span class="bike-thumb">🚵‍♂️</span><strong>DOWNHILL PRO</strong><small>ÇİFT SÜSPANSİYONLU</small><b>45.000 ₺</b></button></aside>
       <div class="showroom-title" id="dealer-model-name">BIANCHI <span>MAGMA</span><small id="dealer-model-spec">HARDTAIL • FRONT SUSPENSION</small></div>
@@ -50,6 +58,8 @@
     <div id="hud" class="hidden">
       <button id="return-menu-game" class="return-menu">← ANA MENÜ</button>
       <div class="logo">DOWNHILL <span>RIDER</span></div>
+      <div class="hud-cash">💰 <strong class="cash-value">30.000 ₺</strong></div>
+      <div id="reward-toast" aria-live="polite"></div>
       <div class="speed"><strong id="speed">0</strong><small>KM/H</small></div>
       <div id="status">Sürüş başladı</div>
     </div>
