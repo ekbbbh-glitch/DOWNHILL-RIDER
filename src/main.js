@@ -38,6 +38,9 @@ const bike = new THREE.Group();
 scene.add(bike);
 
 const frameMat = new THREE.MeshStandardMaterial({ color: 0xd8f044, roughness: 0.55 });
+const forkOuterMat=new THREE.MeshStandardMaterial({color:0x30363b,metalness:.55,roughness:.36});
+const shockBodyMat=new THREE.MeshStandardMaterial({color:0x24292d,metalness:.68,roughness:.3});
+const shockSpringMat=new THREE.MeshStandardMaterial({color:0xf2bd32,metalness:.62,roughness:.28});
 const darkMat = new THREE.MeshStandardMaterial({ color: 0x171c20, roughness: 0.85 });
 const metalMat = new THREE.MeshStandardMaterial({ color: 0xb9c4c8, metalness: 0.55, roughness: 0.35 });
 const seatMat = new THREE.MeshStandardMaterial({ color: 0x202326, roughness: 0.8 });
@@ -110,7 +113,7 @@ bar(bike, [0,1.25,0.42], [0,1.12,-0.53], 0.05, frameMat);
 const forkLowerLegs = new THREE.Group();
 frontSteeringPivot.add(forkLowerLegs);
 for (const side of [-1, 1]) {
-  bar(forkLowerLegs, [side*.09,.015,.015], [side*.09,.36,.19], .052, frameMat);
+  bar(forkLowerLegs, [side*.09,.015,.015], [side*.09,.36,.19], .052, forkOuterMat);
   const axleCap = new THREE.Mesh(new THREE.CylinderGeometry(.058,.058,.025,12),metalMat);
   axleCap.rotation.z=Math.PI/2; axleCap.position.set(side*.09,.015,.015); forkLowerLegs.add(axleCap);
 }
@@ -165,6 +168,17 @@ const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), helmetMat)
 helmet.scale.set(1, 0.72, 1.1);
 helmet.position.set(0, 2.23, -0.19);
 rider.add(helmet);
+const helmetVisorMat=new THREE.MeshStandardMaterial({color:0x171b20,metalness:.22,roughness:.25});
+const helmetAccentMat=new THREE.MeshStandardMaterial({color:0xe32636,metalness:.18,roughness:.42});
+const riderVisor=new THREE.Mesh(new THREE.BoxGeometry(.31,.055,.16),helmetVisorMat);riderVisor.position.set(0,2.19,-.36);riderVisor.rotation.x=-.12;rider.add(riderVisor);
+const riderChinGuard=new THREE.Mesh(new THREE.TorusGeometry(.145,.035,6,16,Math.PI),helmetAccentMat);riderChinGuard.position.set(0,2.09,-.2);riderChinGuard.rotation.x=Math.PI/2;rider.add(riderChinGuard);
+const helmetDisplay=new THREE.Group();scene.add(helmetDisplay);helmetDisplay.visible=false;helmetDisplay.position.set(0,1.05,0);
+const helmetDisplayShellMat=new THREE.MeshStandardMaterial({color:0xd71920,roughness:.42,metalness:.12});const helmetDisplayAccentMat=new THREE.MeshStandardMaterial({color:0xf4f4f4,roughness:.5});const helmetDisplayVisorMat=new THREE.MeshStandardMaterial({color:0x171b20,metalness:.25,roughness:.22});
+const displayShell=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),helmetDisplayShellMat);displayShell.scale.set(1,.78,1.12);helmetDisplay.add(displayShell);
+const displayChin=new THREE.Mesh(new THREE.TorusGeometry(.34,.075,8,24,Math.PI*1.15),helmetDisplayAccentMat);displayChin.position.set(0,-.2,-.12);displayChin.rotation.x=Math.PI/2;helmetDisplay.add(displayChin);
+const displayVisor=new THREE.Mesh(new THREE.BoxGeometry(.78,.12,.28),helmetDisplayVisorMat);displayVisor.position.set(0,.19,-.48);displayVisor.rotation.x=-.12;helmetDisplay.add(displayVisor);
+for(const side of [-1,1]){const pod=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),helmetDisplayAccentMat);pod.position.set(side*.42,-.03,.03);helmetDisplay.add(pod);const vent=new THREE.Mesh(new THREE.BoxGeometry(.11,.035,.12),helmetDisplayVisorMat);vent.position.set(side*.19,.32,.02);helmetDisplay.add(vent);}
+const displayStripe=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,.72),helmetDisplayAccentMat);displayStripe.position.set(0,.39,.02);helmetDisplay.add(displayStripe);
 // Kollar ve bacaklar aşağıda ayrı eklemlenmiş gruplar olarak oluşturulur;
  // sabit kopyalar eklenmez, böylece çift/bozuk uzuv görünümü oluşmaz.
 
@@ -207,12 +221,12 @@ bar(downhillBike,[.12,.76,.30],[0,1.12,-.53],.052,dhFrameMat);
 bar(downhillBike,[-.14,.78,.78],[0,1.02,.18],.045,dhFrameMat);
 bar(downhillBike,[.14,.78,.78],[0,1.02,.18],.045,dhFrameMat);
 // Arka amortisör: gövde, parlak piston ve görünür helezon yayı.
-bar(downhillBike,[0,1.03,.22],[0,1.27,.03],.095,dhDarkMat);
+bar(downhillBike,[0,1.03,.22],[0,1.27,.03],.095,shockBodyMat);
 bar(downhillBike,[0,1.03,.22],[0,1.27,.03],.025,dhMetalMat);
 const shockSpring=new THREE.Group();
 const shockStart=new THREE.Vector3(0,1.04,.21),shockEnd=new THREE.Vector3(0,1.26,.04);
 const shockAxis=new THREE.Vector3().subVectors(shockEnd,shockStart);
-const springMesh=new THREE.Mesh(new THREE.TorusGeometry(.052,.012,6,10),new THREE.MeshStandardMaterial({color:0xf2bd32,metalness:.55,roughness:.3}));
+const springMesh=new THREE.Mesh(new THREE.TorusGeometry(.052,.012,6,10),shockSpringMat);
 for(let i=0;i<8;i++){const ring=springMesh.clone();ring.position.copy(shockStart).addScaledVector(shockAxis,(i+.5)/8);ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),shockAxis.clone().normalize());shockSpring.add(ring);}
 downhillBike.add(shockSpring);
 // İki tarafta maşa bağlantı pivotları ve arka fren diski.
@@ -246,8 +260,37 @@ let activeBikeType=savedProfile.activeBikeType==='downhill'&&downhillOwned?'down
 downhillRideExtras.visible=activeBikeType==='downhill';
 frameMat.color.set(bikeColor);
 let careerStats={distance:Math.max(0,savedProfile.distance||0),jumps:Math.max(0,savedProfile.jumps||0),tricks:Math.max(0,savedProfile.tricks||0)};
+const suspensionCatalog=[
+{id:'stock',name:'Factory Trail 140',brand:'OEM TRAIL',price:0,travel:140,spring:92,damping:15,rearSpring:58,rearDamping:10,color:'#30363b',accent:'#d8f044',desc:'Dengeli başlangıç seti'},
+{id:'boxxer',name:'Boxxer DH 200',brand:'ROCKSHOX STYLE',price:12500,travel:200,spring:118,damping:19,rearSpring:76,rearDamping:13,color:'#d71920',accent:'#f4f4f4',desc:'Yüksek hızda stabil iniş'},
+{id:'fox40',name:'40 Factory Grip X2',brand:'FOX STYLE',price:16800,travel:203,spring:132,damping:22,rearSpring:82,rearDamping:15,color:'#f07822',accent:'#171c20',desc:'Hassas viraj ve sert iniş'},
+{id:'dh38',name:'DH38 Race',brand:'ÖHLINS STYLE',price:21900,travel:200,spring:145,damping:25,rearSpring:91,rearDamping:17,color:'#f0c419',accent:'#171c20',desc:'Yarış sertliği ve kontrol'},
+{id:'bom58',name:'Bomber 58 Coil',brand:'MARZOCCHI STYLE',price:9900,travel:200,spring:105,damping:17,rearSpring:67,rearDamping:11,color:'#e32636',accent:'#f4f4f4',desc:'Yumuşak ve konforlu yay'},
+{id:'dorado',name:'Dorado Expert',brand:'MANITOU STYLE',price:18400,travel:203,spring:126,damping:20,rearSpring:86,rearDamping:14,color:'#20252a',accent:'#f0c419',desc:'Düşük ağırlık, hızlı tepki'},
+{id:'onyx',name:'Onyx 38 D1',brand:'DVO STYLE',price:15700,travel:200,spring:112,damping:23,rearSpring:79,rearDamping:16,color:'#168b45',accent:'#111111',desc:'Teknik parkurda tutuş'},
+{id:'rux',name:'RUX 38 EQ',brand:'SR SUNTOUR STYLE',price:8700,travel:200,spring:98,damping:16,rearSpring:63,rearDamping:10,color:'#1676d2',accent:'#f4f4f4',desc:'Bütçe dostu uzun hareket'},
+{id:'era',name:'ERA V2 Coil',brand:'EXT STYLE',price:24600,travel:203,spring:154,damping:27,rearSpring:98,rearDamping:19,color:'#292d31',accent:'#e32636',desc:'Maksimum darbe sönümleme'},
+{id:'helm',name:'Helm MKII DH',brand:'CANE CREEK STYLE',price:19200,travel:200,spring:138,damping:21,rearSpring:88,rearDamping:15,color:'#b7bdc2',accent:'#d71920',desc:'Ayarlanabilir yarış tepkisi'}
+];
+const helmetCatalog=[
+{id:'summit',name:'Summit Full-Face',brand:'DOWNHILL',price:2800,color:'#d71920',accent:'#f4f4f4',visor:'#171b20',shape:0},
+{id:'gravity',name:'Gravity Carbon',brand:'FREERIDE',price:5900,color:'#171c20',accent:'#e32636',visor:'#111820',shape:1},
+{id:'aero',name:'Aero DH Pro',brand:'RACE',price:7400,color:'#f4f4f4',accent:'#d71920',visor:'#222831',shape:2},
+{id:'venom',name:'Venom Enduro',brand:'ENDURO',price:6800,color:'#168b45',accent:'#f0c419',visor:'#101416',shape:3},
+{id:'storm',name:'Storm Freeride',brand:'FREERIDE',price:4200,color:'#1676d2',accent:'#f4f4f4',visor:'#171c20',shape:4},
+{id:'carbonx',name:'Carbon X Factory',brand:'RACE',price:9200,color:'#24292d',accent:'#f0c419',visor:'#101416',shape:5},
+{id:'inferno',name:'Inferno DH',brand:'DOWNHILL',price:3600,color:'#ff7a18',accent:'#171c20',visor:'#20252a',shape:6},
+{id:'stealth',name:'Stealth Matte',brand:'FREERIDE',price:5100,color:'#111111',accent:'#7b3fb5',visor:'#0a0d10',shape:7},
+{id:'ice',name:'Icebreaker Pro',brand:'RACE',price:8100,color:'#b9dce8',accent:'#1676d2',visor:'#171c20',shape:8},
+{id:'riot',name:'Riot Park Edition',brand:'PARK',price:3300,color:'#7b3fb5',accent:'#f4f4f4',visor:'#171c20',shape:9}
+];
+let ownedSuspensions=Array.isArray(savedProfile.ownedSuspensions)?savedProfile.ownedSuspensions:['stock'];if(!ownedSuspensions.includes('stock'))ownedSuspensions.unshift('stock');
+let activeSuspension=savedProfile.activeSuspension||'stock';if(!ownedSuspensions.includes(activeSuspension))activeSuspension='stock';
+let ownedHelmets=Array.isArray(savedProfile.ownedHelmets)?savedProfile.ownedHelmets:['summit'];if(!ownedHelmets.includes('summit'))ownedHelmets.unshift('summit');
+let activeHelmet=savedProfile.activeHelmet||'summit';if(!ownedHelmets.includes(activeHelmet))activeHelmet='summit';
+let selectedSuspension=activeSuspension,selectedHelmet=activeHelmet,selectedDealerTab='bikes';
 function saveProfile(){
- try { localStorage.setItem(profileKey,JSON.stringify({cash:playerCash,bikeOwned,downhillOwned,bikeColor,activeBikeType,...careerStats})); } catch(error) {}
+ try { localStorage.setItem(profileKey,JSON.stringify({cash:playerCash,bikeOwned,downhillOwned,bikeColor,activeBikeType,ownedSuspensions,activeSuspension,ownedHelmets,activeHelmet,...careerStats})); } catch(error) {}
  document.querySelectorAll('.cash-value').forEach(el=>el.textContent=playerCash.toLocaleString('tr-TR')+' ₺');
  const c=document.querySelector('#career-cash');if(c)c.textContent=playerCash.toLocaleString('tr-TR')+' ₺';
  const gc=document.querySelector('#garage-cash');if(gc)gc.textContent=playerCash.toLocaleString('tr-TR')+' ₺';
@@ -273,7 +316,8 @@ swatchColors.forEach((color,index)=>{const swatch=document.createElement('button
 turntable.addEventListener('pointerdown',event=>{dragStartX=event.clientX;turntable.setPointerCapture(event.pointerId);});
 turntable.addEventListener('pointermove',event=>{if(event.buttons===1){const delta=event.clientX-dragStartX;bike.rotation.y+=delta*0.012;downhillBike.rotation.y+=delta*0.012;dragStartX=event.clientX;}});
 function updateDealerSelection(){
- const magma=selectedDealerBike==='magma';bike.visible=magma;downhillBike.visible=!magma;
+ const magma=selectedDealerBike==='magma';
+ document.querySelector('#dealer-bike-catalog').classList.toggle('hidden',selectedDealerTab!=='bikes');document.querySelector('#dealer-helmet-catalog').classList.toggle('hidden',selectedDealerTab!=='helmets');document.querySelectorAll('[data-dealer-tab]').forEach(x=>x.classList.toggle('selected',x.dataset.dealerTab===selectedDealerTab));document.querySelector('.showroom-title').classList.toggle('hidden',selectedDealerTab==='helmets');document.querySelector('.turntable').classList.toggle('hidden',selectedDealerTab==='helmets');document.querySelector('#color-picker').classList.toggle('hidden',selectedDealerTab==='helmets');document.querySelector('#helmet-purchase-panel').classList.toggle('hidden',selectedDealerTab!=='helmets');helmetDisplay.visible=selectedDealerTab==='helmets';if(selectedDealerTab==='helmets'){bike.visible=false;downhillBike.visible=false;return;}bike.visible=magma;downhillBike.visible=!magma;
  document.querySelector('#bianchi-card').classList.toggle('selected',magma);
  document.querySelector('#downhill-card').classList.toggle('selected',!magma);
  document.querySelector('#dealer-model-name').innerHTML=(magma?'BIANCHI <span>MAGMA</span>':'DOWNHILL <span>PRO</span>')+'<small id="dealer-model-spec"></small>';
@@ -286,6 +330,10 @@ function updateDealerSelection(){
 }
 document.querySelector('#bianchi-card').addEventListener('click',()=>{selectedDealerBike='magma';updateDealerSelection();});
 document.querySelector('#downhill-card').addEventListener('click',()=>{selectedDealerBike='downhill';updateDealerSelection();});
+document.querySelectorAll('[data-dealer-tab]').forEach(x=>x.addEventListener('click',()=>{selectedDealerTab=x.dataset.dealerTab;updateDealerSelection();if(selectedDealerTab==='helmets')updateHelmetDealer();}));
+function renderDealerHelmetCards(){const grid=document.querySelector('#helmet-catalog-grid');grid.innerHTML='';helmetCatalog.forEach(item=>{const card=document.createElement('button');card.className='helmet-card';card.dataset.helmet=item.id;card.innerHTML='<span class="helmet-dot" style="--helmet-color:'+item.color+';--helmet-accent:'+item.accent+'"></span><b>'+item.name+'</b><small>'+item.brand+'</small><strong>'+item.price.toLocaleString('tr-TR')+' ₺</strong>';card.addEventListener('click',()=>{selectedHelmet=item.id;updateHelmetDealer();});grid.appendChild(card);});}
+function updateHelmetDealer(){const item=helmetCatalog.find(x=>x.id===selectedHelmet)||helmetCatalog[0];applyHelmet(item.id);document.querySelector('#dealer-helmet-name').textContent=item.name.toUpperCase();document.querySelector('#dealer-helmet-brand').textContent=item.brand+' • FULL FACE';document.querySelector('#dealer-helmet-price').textContent=item.price.toLocaleString('tr-TR')+' ₺';const buy=document.querySelector('#buy-helmet'),owned=ownedHelmets.includes(item.id);buy.textContent=owned?'SATIN ALINDI':'SATIN AL';buy.disabled=owned;document.querySelectorAll('.helmet-card').forEach(x=>x.classList.toggle('selected',x.dataset.helmet===item.id));}
+renderDealerHelmetCards();document.querySelector('#buy-helmet').addEventListener('click',()=>{const item=helmetCatalog.find(x=>x.id===selectedHelmet);if(ownedHelmets.includes(item.id)){document.querySelector('#purchase-message').textContent='BU KASK ZATEN KOLEKSİYONUNDA';return;}if(playerCash<item.price){document.querySelector('#purchase-message').textContent='YETERLİ PARAN YOK';return;}playerCash-=item.price;ownedHelmets.push(item.id);saveProfile();updateHelmetDealer();document.querySelector('#purchase-message').textContent=item.name.toUpperCase()+' GARAJINA EKLENDİ';});
 document.querySelector('#buy-bike').addEventListener('click',()=>{
  const magma=selectedDealerBike==='magma',price=magma?20000:45000;
  const owned=magma?bikeOwned:downhillOwned;
@@ -296,6 +344,12 @@ document.querySelector('#buy-bike').addEventListener('click',()=>{
  saveProfile();buy.textContent='SATIN ALINDI';buy.disabled=true;
  message.textContent=(magma?'BIANCHI MAGMA':'DOWNHILL BİSİKLET')+' GARAJINA EKLENDİ';
 });
+function applySuspension(id){const item=suspensionCatalog.find(x=>x.id===id)||suspensionCatalog[0];forkOuterMat.color.set(item.color);shockBodyMat.color.set(item.color);shockSpringMat.color.set(item.accent);forkSpring=item.spring;forkDamping=item.damping;rearSpring=item.rearSpring;rearDamping=item.rearDamping;forkTravel=item.travel/1000*1.2;}
+function updateGarageSuspensions(){const wrap=document.querySelector('#garage-suspensions');wrap.innerHTML='';suspensionCatalog.forEach(item=>{const owned=ownedSuspensions.includes(item.id),card=document.createElement('button');card.type='button';card.className='upgrade-option'+(selectedSuspension===item.id?' selected':'');card.innerHTML='<span class="upgrade-swatch" style="--upgrade-color:'+item.color+';--upgrade-accent:'+item.accent+'"></span><span class="upgrade-copy"><b>'+item.name+'</b><small>'+item.brand+' • '+item.travel+' MM</small><em>'+item.desc+'</em></span><strong>'+(owned?'SAHİP':item.price.toLocaleString('tr-TR')+' ₺')+'</strong>';card.addEventListener('click',()=>{selectedSuspension=item.id;updateGarageSuspensions();document.querySelector('#garage-upgrade-action').textContent=owned?'BU SETİ TAK':item.price.toLocaleString('tr-TR')+' ₺ • SATIN AL';document.querySelector('#garage-upgrade-note').textContent=item.desc+' • Ön maşa'+(activeBikeType==='downhill'?' + arka amortisör':' (hardtail: yalnız ön)');});wrap.appendChild(card);});document.querySelector('#garage-suspension-active').textContent=suspensionCatalog.find(x=>x.id===activeSuspension).name;document.querySelector('#garage-upgrade-action').textContent=ownedSuspensions.includes(selectedSuspension)?'BU SETİ TAK':suspensionCatalog.find(x=>x.id===selectedSuspension).price.toLocaleString('tr-TR')+' ₺ • SATIN AL';}
+function updateGarageHelmets(){const wrap=document.querySelector('#garage-helmets');wrap.innerHTML='';helmetCatalog.forEach(item=>{const owned=ownedHelmets.includes(item.id),card=document.createElement('button');card.type='button';card.className='upgrade-option'+(selectedHelmet===item.id?' selected':'');card.innerHTML='<span class="helmet-mini" style="--helmet-color:'+item.color+';--helmet-accent:'+item.accent+'"></span><span class="upgrade-copy"><b>'+item.name+'</b><small>'+item.brand+' • FULL FACE</small></span><strong>'+(owned?(activeHelmet===item.id?'TAKILI':'SAHİP'):item.price.toLocaleString('tr-TR')+' ₺')+'</strong>';card.addEventListener('click',()=>{selectedHelmet=item.id;updateGarageHelmets();document.querySelector('#garage-helmet-note').textContent=item.name+' • DOWNHILL / FREERIDE';});wrap.appendChild(card);});document.querySelector('#garage-helmet-action').textContent=ownedHelmets.includes(selectedHelmet)?'KASKI TAK':helmetCatalog.find(x=>x.id===selectedHelmet).price.toLocaleString('tr-TR')+' ₺ • SATIN AL';}
+document.querySelector('#garage-upgrade-action').addEventListener('click',()=>{const item=suspensionCatalog.find(x=>x.id===selectedSuspension);if(!ownedSuspensions.includes(item.id)){if(playerCash<item.price){document.querySelector('#garage-upgrade-note').textContent='YETERLİ PARAN YOK';return;}playerCash-=item.price;ownedSuspensions.push(item.id);}activeSuspension=item.id;applySuspension(item.id);saveProfile();updateGarageSuspensions();document.querySelector('#garage-upgrade-note').textContent=item.name+' BİSİKLETE TAKILDI • '+item.travel+' MM';});
+document.querySelector('#garage-helmet-action').addEventListener('click',()=>{const item=helmetCatalog.find(x=>x.id===selectedHelmet);if(!ownedHelmets.includes(item.id)){if(playerCash<item.price){document.querySelector('#garage-helmet-note').textContent='YETERLİ PARAN YOK';return;}playerCash-=item.price;ownedHelmets.push(item.id);}activeHelmet=item.id;applyHelmet(item.id);saveProfile();updateGarageHelmets();document.querySelector('#garage-helmet-note').textContent=item.name+' TAKILDI';});
+function applyHelmet(id){const item=helmetCatalog.find(x=>x.id===id)||helmetCatalog[0];helmetMat.color.set(item.color);helmetAccentMat.color.set(item.accent);helmetVisorMat.color.set(item.visor);helmet.scale.set(1+(item.shape%3)*.025,.72+(item.shape%2)*.035,1.1+(item.shape%4)*.018);helmet.rotation.z=((item.shape%5)-2)*.025;helmetDisplayShellMat.color.set(item.color);helmetDisplayAccentMat.color.set(item.accent);helmetDisplayVisorMat.color.set(item.visor);helmetDisplay.scale.setScalar(2.15+(item.shape%3)*.08);}
 function returnToMainMenu(){
  document.querySelector('#career-screen').classList.add('hidden');
  if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
@@ -309,7 +363,7 @@ function returnToMainMenu(){
 }
 document.querySelector('#return-menu').addEventListener('click',returnToMainMenu);
 document.querySelector('#return-menu-game').addEventListener('click',returnToMainMenu);
-document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');menu.style.display='block';showroomMode=false;bike.rotation.y=0;downhillBike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
+document.querySelector('#dealer-back').addEventListener('click',()=>{dealerScreen.classList.add('hidden');helmetDisplay.visible=false;menu.style.display='block';showroomMode=false;bike.rotation.y=0;downhillBike.rotation.y=0;camera.position.set(4.2,2.8,7.8);camera.lookAt(-1.15,1.05,0);});
 function openGarage(){
  menu.style.display='none';dealerScreen.classList.add('hidden');document.querySelector('#career-screen').classList.add('hidden');
  document.querySelector('#garage-screen').classList.remove('hidden');showroomMode=true;menuMode=true;rider.visible=false;selectedDealerBike=activeBikeType;
@@ -340,11 +394,12 @@ let garageDragX=0;
 garageShowcase.addEventListener('pointerdown',event=>{garageDragX=event.clientX;garageShowcase.setPointerCapture(event.pointerId);});
 garageShowcase.addEventListener('pointermove',event=>{if(event.buttons!==1)return;const dx=event.clientX-garageDragX;bike.rotation.y+=dx*.012;downhillBike.rotation.y+=dx*.012;garageDragX=event.clientX;});
 document.querySelector('#garage-back').addEventListener('click',returnToMainMenu);
-document.querySelector('#garage-dealer-link').addEventListener('click',()=>{document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');showroomMode=true;selectedDealerBike='magma';updateDealerSelection();camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1,0);});
+document.querySelector('#garage-dealer-link').addEventListener('click',()=>{document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');showroomMode=true;selectedDealerTab='bikes';helmetDisplay.visible=false;selectedDealerBike='magma';updateDealerSelection();camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1,0);});
 document.querySelector('#garage-magma').addEventListener('click',()=>{selectedDealerBike='magma';updateGarageSelection();});
 document.querySelector('#garage-downhill').addEventListener('click',()=>{selectedDealerBike='downhill';updateGarageSelection();});
 document.querySelector('#garage-select-bike').addEventListener('click',()=>{if(selectedDealerBike==='downhill'&&!downhillOwned){document.querySelector('#garage-screen').classList.add('hidden');dealerScreen.classList.remove('hidden');selectedDealerBike='downhill';updateDealerSelection();return;}activeBikeType=selectedDealerBike;downhillRideExtras.visible=activeBikeType==='downhill';saveProfile();updateGarageSelection();document.querySelector('#garage-message').textContent='AKTİF BİSİKLETİN KAYDEDİLDİ.';});
 document.querySelectorAll('#garage-colors [data-bike-color]').forEach(button=>button.addEventListener('click',()=>{bikeColor=button.dataset.bikeColor;frameMat.color.set(bikeColor);document.querySelectorAll('#garage-colors button').forEach(x=>x.classList.toggle('selected',x===button));saveProfile();}));
+updateGarageSuspensions();updateGarageHelmets();
 
 document.querySelector('#career-back').addEventListener('click',()=>{document.querySelector('#career-screen').classList.add('hidden');menu.style.display='block';});
 document.querySelector('#career-open').addEventListener('click',()=>{menu.style.display='none';document.querySelector('#career-screen').classList.remove('hidden');saveProfile();});
@@ -352,7 +407,7 @@ document.querySelectorAll('.menu-button').forEach((button) => {
   button.addEventListener('click', () => {
     const action = button.dataset.action;
     if (action === 'dealer') {
-      document.querySelector('#career-screen').classList.add('hidden');menu.style.display='none';dealerScreen.classList.remove('hidden');showroomMode=true;rider.visible=false;
+      document.querySelector('#career-screen').classList.add('hidden');menu.style.display='none';dealerScreen.classList.remove('hidden');showroomMode=true;rider.visible=false;selectedDealerTab='bikes';helmetDisplay.visible=false;
       bike.position.set(0,0,0);bike.rotation.set(0,0,0);downhillBike.position.set(0,0,0);downhillBike.rotation.set(0,0,0);selectedDealerBike='magma';updateDealerSelection();scene.background=new THREE.Color(0x24272b);ground.material.color.set(0x34383c);
       camera.position.set(5.1,3.4,7.2);camera.lookAt(0,1.0,0);return;
     }
@@ -595,9 +650,12 @@ let rearBodyCompression = 0;
 let rearBodyVelocity = 0;
 let previousVerticalVelocity = 0;
 let wasAirborne = false;
-const forkTravel = 0.24;
-const forkSpring = 92;
-const forkDamping = 15;
+let forkTravel = 0.24;
+let forkSpring = 92;
+let forkDamping = 15;
+let rearSpring=58;
+let rearDamping=10;
+applySuspension(activeSuspension);applyHelmet(activeHelmet);
 renderer.domElement.addEventListener('click',()=>{if(parkMode && document.pointerLockElement!==renderer.domElement && renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 document.addEventListener('mousemove', (event) => {
   if (!parkMode || document.pointerLockElement !== renderer.domElement) return;
@@ -736,7 +794,7 @@ function animate(now) {
 
   // Arka amortisör bulunmayan hardtail gövdede sele/karakter hafifçe esner.
   const bodyTarget = THREE.MathUtils.clamp(impact * 0.48 + ridingBump * 0.45, 0, 0.12);
-  const bodyForce = (bodyTarget - rearBodyCompression) * 58 - rearBodyVelocity * 10;
+  const bodyForce = (bodyTarget - rearBodyCompression) * rearSpring - rearBodyVelocity * rearDamping;
   rearBodyVelocity += bodyForce * dt;
   rearBodyCompression = THREE.MathUtils.clamp(rearBodyCompression + rearBodyVelocity * dt, 0, 0.12);
   rider.position.y = -rearBodyCompression;
