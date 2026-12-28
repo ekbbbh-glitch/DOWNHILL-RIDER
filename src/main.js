@@ -283,7 +283,7 @@ document.querySelector('#buy-bike').addEventListener('click',()=>{
  if(owned){message.textContent='BU BİSİKLET ZATEN GARAJINDA';return;}
  if(playerCash<price){message.textContent='YETERLİ PARAN YOK';return;}
  playerCash-=price;if(magma)bikeOwned=true;else downhillOwned=true;
- cashAmount.textContent=playerCash.toLocaleString('tr-TR');buy.textContent='SATIN ALINDI';buy.disabled=true;
+ saveProfile();buy.textContent='SATIN ALINDI';buy.disabled=true;
  message.textContent=(magma?'BIANCHI MAGMA':'DOWNHILL BİSİKLET')+' GARAJINA EKLENDİ';
 });
 function returnToMainMenu(){
