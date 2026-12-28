@@ -214,6 +214,126 @@ document.querySelector('#park-one').addEventListener('click', () => {
   document.querySelector('#mode-hint').textContent = 'PARK 1 SEÇİLDİ';
 });
 
+
+let parkMode = false;
+let parkBuilt = false;
+const parkObjects = new THREE.Group();
+scene.add(parkObjects);
+
+function addParkBox(x,y,z,sx,sy,sz,color,materialOptions={}) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:0.94,...materialOptions}));
+  mesh.position.set(x,y,z); parkObjects.add(mesh); return mesh;
+}
+function addParkRamp(x,z,width,height,length) {
+  const positions=[], indices=[];
+  const rows=24, cols=8;
+  for(let j=0;j<=rows;j++){
+    const t=j/rows;
+    let h;
+    if(t<0.58){const u=t/0.58;h=height*(u*u*(3-2*u));}
+    else if(t<0.78) h=height;
+    else {const u=(t-0.78)/0.22;h=height*(1-u*u*(3-2*u));}
+    for(let i=0;i<=cols;i++){
+      const x=(i/cols-.5)*width;
+      positions.push(x,Math.max(0,h-Math.abs(x)*0.025),-t*length);
+    }
+  }
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const a=j*(cols+1)+i,b=a+cols+1;
+    indices.push(a,b,a+1,b,b+1,a+1);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const ramp=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x9a6035,roughness:1,side:THREE.DoubleSide}));
+  ramp.position.set(x,0,z);parkObjects.add(ramp);
+  addParkBox(x,0.15,z-length*.5,width,.3,length,0x765034);
+  // Bright packed-dirt lip marker.
+  addParkBox(x,height+.035,z-length*.72,width*.72,.07,.16,0xc28a50);
+}
+function addBerm(x,z,radius,angle=0) {
+  const geo=new THREE.TorusGeometry(radius,1.1,8,40,Math.PI*0.9);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x8a5733,roughness:1}));
+  mesh.rotation.x=Math.PI/2;mesh.rotation.z=angle;mesh.position.set(x,.35,z);parkObjects.add(mesh);
+}
+function addTree(x,z,scale=1) {
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.23*scale,2.2*scale,7),new THREE.MeshStandardMaterial({color:0x62452d}));
+  trunk.position.set(x,1.1*scale,z);parkObjects.add(trunk);
+  const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05*scale,2.7*scale,7),new THREE.MeshStandardMaterial({color:0x244d31,roughness:1}));
+  crown.position.set(x,3.1*scale,z);parkObjects.add(crown);
+}
+function addGraffitiWall(x,z,rotation=0,text='RIDE') {
+  const wall=addParkBox(x,1.5,z,0.35,3,9,0x34383d);
+  wall.rotation.y=rotation;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(7,1.65),new THREE.MeshBasicMaterial({color:0xe51d2a,side:THREE.DoubleSide}));
+  sign.position.set(x+(rotation?-.25:.22),1.7,z);sign.rotation.y=rotation;parkObjects.add(sign);
+  // Graphic paint stripes on the side panels.
+  const stripe=addParkBox(x+(rotation?-.28:.22),1.72,z,0.05,.16,6,0xf1d34b);
+  stripe.rotation.y=rotation;
+}
+function buildBikePark() {
+  if(parkBuilt)return;
+  parkBuilt=true;
+  parkObjects.clear();
+  scene.background=new THREE.Color(0x9bc9df);
+  ground.material.color.set(0x477044);
+  ground.material.roughness=1;
+  ground.scale.set(1,1,1);
+  // Open green park base.
+  addParkBox(0,-.28,-82,190,.5,250,0x477044);
+  // Winding packed-dirt riding lane, split into broad connected sections.
+  const pathParts=[
+    [0,13,13,32],[0,-13,13,28],[2,-39,13,26],[5,-65,13,26],
+    [1,-91,13,26],[-4,-117,13,26],[-1,-143,13,26],[-1,-169,13,26]
+  ];
+  pathParts.forEach(([x,z,w,l])=>addParkBox(x,.015,z,w,.08,l,0x9b7049));
+  // Main jump line: rollers, tabletop jumps and a larger finishing jump.
+  addParkRamp(0,-3,10,1.1,7);
+  addParkRamp(1,-27,10,1.65,9);
+  addParkRamp(3,-54,10,2.1,11);
+  addParkRamp(2,-82,10,1.45,9);
+  addParkRamp(-2,-110,10,2.35,12);
+  addParkRamp(-2,-140,10,1.35,8);
+  addParkRamp(0,-165,11,2.7,13);
+  // Rollers along the trail edges and a broad banked corner.
+  [-18,-44,-70,-98,-128,-154].forEach((z,i)=>{
+    const x=i%2?7:-7;
+    const roller=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshStandardMaterial({color:0x8a603e,roughness:1}));
+    roller.scale.set(3.4,.65,2.2);roller.position.set(x,.25,z);parkObjects.add(roller);
+  });
+  addBerm(15,-58,9,.3);addBerm(-14,-122,10,-.4);
+  // Wooden features, low rails and safety barriers.
+  [-34,-88,-151].forEach((z,i)=>{
+    addParkBox(11,.45,z,1.1,.9,7,0x765033);
+    addParkBox(-11,.55,z,1.1,1.1,8,0x765033);
+  });
+  addParkBox(-8,.65,-18,.18,.18,12,0x292d30,{metalness:.5});
+  addParkBox(9,.65,-72,.18,.18,12,0x292d30,{metalness:.5});
+  // Park fencing and painted feature walls.
+  for(let z=20;z>-188;z-=8){
+    addParkBox(-27,1.1,z,.22,2.2,.22,0x34383d);
+    addParkBox(27,1.1,z,.22,2.2,.22,0x34383d);
+  }
+  addParkBox(0,2,-188,54,4,.5,0x24292d);
+  addGraffitiWall(-18,-9,0,'SEND IT');
+  addGraffitiWall(18,-35,Math.PI,'RIDE');
+  // Trees, shrubs and trackside rocks.
+  for(let i=0;i<38;i++){
+    const z=18-(i*5.1);
+    addTree(i%2? -35-(i%4)*2 : 35+(i%3)*2,z,.7+(i%3)*.18);
+  }
+  for(let i=0;i<24;i++){
+    const x=(i%2?1:-1)*(15+(i%4)*2);
+    const z=8-Math.floor(i/2)*15;
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.65+(i%3)*.22,0),new THREE.MeshStandardMaterial({color:0x66665d,roughness:1}));
+    rock.position.set(x,.35,z);rock.scale.y=.65;parkObjects.add(rock);
+  }
+  // Start gate and park signage.
+  addParkBox(0,2.8,22,17,.35,.45,0x25292c);
+  addParkBox(-8,1.8,22,.25,3.6,.25,0x25292c);
+  addParkBox(8,1.8,22,.25,3.6,.25,0x25292c);
+}
+
 const keys = Object.create(null);
 addEventListener('keydown', (event) => {
   keys[event.code] = true;
@@ -268,7 +388,7 @@ function animate(now) {
       bike.position.z + 7.5
     );
     camera.position.lerp(desiredCamera, 1 - Math.exp(-3.5 * dt));
-    camera.lookAt(bike.position.x, bike.position.y + 1.0, bike.position.z - 1.5);
+    camera.lookAt(bike.position.x, bike.position.y + 1.0, bike.position.z - (parkMode?5:1.5));
   }
 
   speedText.textContent = String(Math.round(speed * 3.6));
