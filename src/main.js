@@ -134,6 +134,7 @@ bike.add(chainRing);
 // Simple rider silhouette so the bike looks occupied.
 const rider = new THREE.Group();
 bike.add(rider);
+// Menüde bisiklet tek başına sergilenir; sürücü yalnızca sürüş başlayınca görünür.
 const jersey = new THREE.MeshStandardMaterial({ color: 0x26394d, roughness: 0.9 });
 const helmetMat = new THREE.MeshStandardMaterial({ color: 0xf4f4ed, roughness: 0.5 });
 const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68d68, roughness: 1 });
@@ -154,12 +155,19 @@ bar(rider, [-0.08,1.58,0.22], [-0.2,0.91,0.38], 0.085, darkMat);
 bar(rider, [0.08,1.58,0.22], [0.2,0.91,0.38], 0.085, darkMat);
 
 const menu = document.querySelector('#main-menu');
+let menuMode = true;
+rider.visible = false;
+// Ana menü kamerası: bisiklet dik, tek başına ve ekranın sağ tarafında görünür.
+camera.position.set(4.2, 2.8, 7.8);
+camera.lookAt(-1.15, 1.05, 0);
 const hud = document.querySelector('#hud');
 const notice = document.querySelector('#menu-notice');
 document.querySelectorAll('.menu-button').forEach((button) => {
   button.addEventListener('click', () => {
     const action = button.dataset.action;
     if (action === 'play') {
+      menuMode = false;
+      rider.visible = true;
       menu.style.display = 'none';
       hud.classList.remove('hidden');
       return;
@@ -220,13 +228,15 @@ function animate(now) {
   rearWheel.rotation.x -= speed * dt * 2.2;
   frontWheel.rotation.x -= speed * dt * 2.2;
 
-  const desiredCamera = new THREE.Vector3(
-    bike.position.x + 4.5,
-    bike.position.y + 3.2,
-    bike.position.z + 7.5
-  );
-  camera.position.lerp(desiredCamera, 1 - Math.exp(-3.5 * dt));
-  camera.lookAt(bike.position.x, bike.position.y + 1.0, bike.position.z - 1.5);
+  if (!menuMode) {
+    const desiredCamera = new THREE.Vector3(
+      bike.position.x + 4.5,
+      bike.position.y + 3.2,
+      bike.position.z + 7.5
+    );
+    camera.position.lerp(desiredCamera, 1 - Math.exp(-3.5 * dt));
+    camera.lookAt(bike.position.x, bike.position.y + 1.0, bike.position.z - 1.5);
+  }
 
   speedText.textContent = String(Math.round(speed * 3.6));
   statusText.textContent = speed > 0.5 ? 'Sürüş başladı' : 'Sürmek için W tuşuna bas';
