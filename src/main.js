@@ -199,12 +199,19 @@ document.querySelectorAll('.menu-button').forEach((button) => {
   });
 });
 
+const parkList = document.querySelector('#park-list');
+
 document.querySelectorAll('.mode-title').forEach((button) => {
   button.addEventListener('click', () => {
     document.querySelectorAll('.mode-title').forEach((item) => item.classList.remove('selected'));
     button.classList.add('selected');
+    parkList.classList.toggle('hidden', button.dataset.mode !== 'parkour');
     document.querySelector('#mode-hint').textContent = button.textContent + ' MODU SEÇİLDİ';
   });
+});
+
+document.querySelector('#park-one').addEventListener('click', () => {
+  document.querySelector('#mode-hint').textContent = 'PARK 1 SEÇİLDİ';
 });
 
 const keys = Object.create(null);
