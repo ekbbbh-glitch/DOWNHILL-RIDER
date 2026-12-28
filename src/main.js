@@ -474,7 +474,7 @@ function animate(now) {
       const onRamp = t >= 0 && t <= 1 &&
         Math.abs(bike.position.x - ramp.x) <= ramp.width * .5;
       if (!onRamp) {
-        if (t > 1.05) ramp.launched = false;
+        // Bir rampanın kalkış hakkı sürüş boyunca yalnızca bir kez kullanılır.
         continue;
       }
       const edge = Math.abs(bike.position.x - ramp.x) / (ramp.width * .5);
