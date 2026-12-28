@@ -353,6 +353,7 @@ document.querySelector('#park-one').addEventListener('click', () => {
     verticalVelocity = 0;
     jumpHeight = 0;
     travelled = 0;
+    rewardedHundredMeters=0;airtimeSeconds=0;currentJumpRotation=0;wasAirborne=false;airRotation=0;
     camera.position.set(4.5, 4.2, 17.5);
     camera.lookAt(0, 1, 0);
     document.querySelector('#status').textContent = 'PARK 1 • W/A/S/D • Q/E: TAKLA • FARE: KAMERA';
