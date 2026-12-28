@@ -589,6 +589,7 @@ function animate(now) {
   bike.position.x -= Math.sin(heading) * speed * dt;
   bike.position.z -= Math.cos(heading) * speed * dt;
   travelled += speed * dt;
+  if(parkMode&&speed>1){const meters=Math.floor(travelled/100);if(meters>rewardedHundredMeters){rewardedHundredMeters=meters;careerStats.distance+=100;addCash(250,'100 m sürüş ödülü');}}
   wheelSteer=THREE.MathUtils.damp(wheelSteer,steer*.48,8,dt);
   bikeLean=THREE.MathUtils.damp(bikeLean,-steer*.32,7,dt);
   bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,bikeLean,6,dt);
