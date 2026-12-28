@@ -247,7 +247,7 @@ function addParkRamp(x,z,width,height,length) {
   geo.setIndex(indices);geo.computeVertexNormals();
   const ramp=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x9a6035,roughness:1,side:THREE.DoubleSide}));
   ramp.position.set(x,0,z);parkObjects.add(ramp);
-  addParkBox(x,0.15,z-length*.5,width,.3,length,0x765034);
+  addParkBox(x,-.18,z-length*.5,width,.36,length,0x765034);
   // Bright packed-dirt lip marker.
   addParkBox(x,height+.035,z-length*.72,width*.72,.07,.16,0xc28a50);
 }
@@ -270,6 +270,15 @@ function addGraffitiWall(x,z,rotation=0,text='RIDE') {
   // Graphic paint stripes on the side panels.
   const stripe=addParkBox(x+(rotation?-.28:.22),1.72,z,0.05,.16,6,0xf1d34b);
   stripe.rotation.y=rotation;
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,512,128);
+  ctx.font='900 italic 76px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=12;ctx.strokeStyle='#171717';ctx.strokeText(text,256,65);
+  ctx.fillStyle='#f4e64b';ctx.fillText(text,256,65);
+  const texture=new THREE.CanvasTexture(canvas);
+  const lettering=new THREE.Mesh(new THREE.PlaneGeometry(7.5,1.9),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  lettering.position.set(x+(rotation?-.27:.27),2.05,z);lettering.rotation.y=rotation;parkObjects.add(lettering);
 }
 function buildBikePark() {
   if(parkBuilt)return;
