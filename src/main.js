@@ -876,8 +876,11 @@ function buildStreetMap(){
  streetBuilt=true;parkBuilt=false;mountainBuilt=false;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
  ground.visible=true;ground.material.color.set(0x55585a);ground.material.roughness=1;scene.background=new THREE.Color(0x8ca1ad);
  // Betonarme şehir zemini ve uzun, tek yönlü yokuş aşağı freeride hattı.
- const asphalt=new THREE.Mesh(new THREE.PlaneGeometry(190,760),new THREE.MeshStandardMaterial({color:0x34383b,roughness:.98}));
- asphalt.rotation.x=-Math.PI/2;asphalt.position.set(0,-.025,-345);asphalt.receiveShadow=true;parkObjects.add(asphalt);
+ const asphaltMat=new THREE.MeshStandardMaterial({color:0x34383b,roughness:.98});
+ for(let z=28;z>-690;z-=12){
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(6.2,.2,12.2),asphaltMat);
+  slab.position.set(0,streetHeightAt(z-6),z-6);slab.rotation.x=-.025;slab.receiveShadow=true;parkObjects.add(slab);
+ }
  const concrete=new THREE.MeshStandardMaterial({color:0x777b7d,roughness:1});
  const curbMat=new THREE.MeshStandardMaterial({color:0xb2b0a8,roughness:1});
  for(let z=28;z>-690;z-=18){
