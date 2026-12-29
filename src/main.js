@@ -917,6 +917,51 @@ function buildStreetMap(){
   }
   streetStairSets.push({startZ,steps});
  }
+
+ // Merdivenlerden sonra uzun atlayış rampası.
+ const lowerRampChildStart=parkObjects.children.length;
+ addParkRamp(0,-91,7.1,2.8,15);
+ for(const child of parkObjects.children.slice(lowerRampChildStart)){
+  child.position.y+=streetHeightAt(child.position.z)-.12;
+ }
+
+ // Rampanın inişinde 20 metreye yayılan dağılmış tahta kasalar ve meyveler.
+ // Paylaşılan geometriler düşük donanımda çizim yükünü azaltır.
+ const crateWood=new THREE.MeshStandardMaterial({color:0x80512c,roughness:.96});
+ const crateEdge=new THREE.MeshStandardMaterial({color:0xb17a43,roughness:.9});
+ const fruitMats=[
+  new THREE.MeshStandardMaterial({color:0xc92e25,roughness:.72}),
+  new THREE.MeshStandardMaterial({color:0x6eaa32,roughness:.75}),
+  new THREE.MeshStandardMaterial({color:0xe6b52c,roughness:.72})
+ ];
+ const crateGeo=new THREE.BoxGeometry(1.15,.82,.92);
+ const fruitGeo=new THREE.SphereGeometry(.19,8,6);
+ const crateSpots=[
+  [-2.1,-111,.12],[-.65,-113,.08],[2.15,-115,.1],
+  [1.25,-119,.06],[-1.8,-122,.1],[.25,-126,.08],
+  [2.45,-129,.06],[-2.5,-132,.1],[-.65,-135,.07]
+ ];
+ for(let i=0;i<crateSpots.length;i++){
+  const [x,z,turn]=crateSpots[i];
+  const crate=new THREE.Mesh(crateGeo,i%2?crateEdge:crateWood);
+  crate.position.set(x,streetHeightAt(z)+.43,z);
+  crate.rotation.set(0,turn+(i%3-1)*.12,(i%2?-.08:.06));
+  crate.castShadow=false;crate.receiveShadow=true;parkObjects.add(crate);
+  // Kasa üstündeki üç yatay tahta çıta.
+  for(let k=0;k<3;k++){
+   const slat=new THREE.Mesh(new THREE.BoxGeometry(1.18,.09,.1),crateEdge);
+   slat.position.set(x,streetHeightAt(z)+.18+k*.24,z+.48);
+   slat.rotation.y=turn;parkObjects.add(slat);
+  }
+ }
+ for(let i=0;i<34;i++){
+  const z=-109-(i*7%29)+(i%3)*.35;
+  const x=Math.sin(i*12.31)*(2.9-(i%4)*.18);
+  const fruit=new THREE.Mesh(fruitGeo,fruitMats[i%3]);
+  fruit.position.set(x,streetHeightAt(z)+.2,z);
+  fruit.scale.set(1,.82,1.08);
+  fruit.castShadow=false;parkObjects.add(fruit);
+ }
 }
 
 function startStreetRoute(){
