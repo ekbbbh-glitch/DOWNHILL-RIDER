@@ -441,6 +441,7 @@ document.querySelectorAll('.menu-button').forEach((button) => {
 
 const parkList = document.querySelector('#park-list');
 const mountainList = document.querySelector('#mountain-list');
+const streetList = document.querySelector('#street-list');
 
 document.querySelectorAll('.mode-title').forEach((button) => {
   button.addEventListener('click', () => {
@@ -452,6 +453,7 @@ document.querySelectorAll('.mode-title').forEach((button) => {
   });
 });
 
+document.querySelector('#urban-freeride').addEventListener('click',()=>startStreetRoute('urban'));
 document.querySelectorAll('[data-mountain-route]').forEach(button=>button.addEventListener('click',()=>startMountainRoute(button.dataset.mountainRoute)));
 document.querySelector('#park-one').addEventListener('click', () => {
   try {
@@ -853,127 +855,81 @@ function addMudAndRocks(){
 
 let streetMode=false;
 let streetBuilt=false;
-const streetRoutes=[
- {id:'roman',name:'VIA ROMANA',start:[-30,34],points:[[-30,34],[-30,12],[-27,-18],[-29,-48],[-25,-78],[-28,-112],[-22,-145],[-19,-180],[-23,-215],[-17,-250],[-13,-286],[-17,-322],[-10,-358],[-7,-394],[-12,-430],[-5,-466],[0,-502],[5,-540],[12,-578],[17,-620]]},
- {id:'scala',name:'SCALA VETUS',start:[0,34],points:[[0,34],[0,8],[3,-22],[1,-52],[5,-82],[2,-112],[7,-142],[4,-172],[10,-202],[7,-232],[13,-262],[10,-292],[15,-322],[12,-352],[18,-382],[15,-412],[21,-442],[18,-472],[24,-502],[22,-532],[27,-562],[25,-592],[30,-622]]},
- {id:'aqueduct',name:'AQUAEDUCT DROP',start:[30,34],points:[[30,34],[31,7],[35,-22],[32,-52],[37,-82],[34,-112],[40,-142],[37,-172],[43,-202],[40,-232],[46,-262],[43,-292],[49,-322],[46,-352],[52,-382],[49,-412],[55,-442],[52,-472],[58,-502],[55,-532],[61,-562],[58,-592],[64,-622]]}
-];
-function streetHeightAt(z){return Math.max(0,22-(34-z)*.035);}
-function streetPointAt(points,z){
- for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1];if(z<=a[1]&&z>=b[1]){const t=(a[1]-z)/(a[1]-b[1]);return [THREE.MathUtils.lerp(a[0],b[0],t),z];}}
- return points[points.length-1];
-}
-function addStreetHouse(x,z,side,variant=0){
- const y=streetHeightAt(z),g=new THREE.Group();g.position.set(x,y,z);
- const stone=new THREE.MeshStandardMaterial({color:[0x897b68,0x9b8b75,0x756b5d,0xa3947e][variant%4],roughness:.96});
- const darkStone=new THREE.MeshStandardMaterial({color:0x51483d,roughness:1});
- const wood=new THREE.MeshStandardMaterial({color:0x38271d,roughness:.9});
- const wall=new THREE.Mesh(new THREE.BoxGeometry(3.8,5.8,5.4),stone);wall.position.y=2.9;wall.castShadow=true;wall.receiveShadow=true;g.add(wall);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(3.05,1.55,4),darkStone);roof.rotation.y=Math.PI/4;roof.position.set(0,6.55,0);roof.scale.z=1.25;roof.castShadow=true;g.add(roof);
- for(const wx of [-1.05,1.05]){
-  const win=new THREE.Mesh(new THREE.BoxGeometry(.62,1.05,.09),wood);win.position.set(wx,3.75,-2.76);g.add(win);
-  const sill=new THREE.Mesh(new THREE.BoxGeometry(.88,.13,.2),darkStone);sill.position.set(wx,3.16,-2.8);g.add(sill);
+const streetRoutes=[{id:'urban',name:'URBAN FREERIDE',start:[0,28]}];
+function streetHeightAt(z){return Math.max(0,18-(28-z)*.025);}
+function addUrbanBuilding(x,z,w,d,h,color,variant=0){
+ const g=new THREE.Group();g.position.set(x,streetHeightAt(z),z);
+ const wallMat=new THREE.MeshStandardMaterial({color,roughness:.92});
+ const dark=new THREE.MeshStandardMaterial({color:0x252a2e,roughness:.86});
+ const glass=new THREE.MeshStandardMaterial({color:variant%2?0x31576b:0x426779,metalness:.22,roughness:.28});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.18,.22,d+.18),dark);roof.position.y=h+.08;g.add(roof);
+ for(let y=2;y<h-1;y+=2.5)for(let xx=-w/2+1;xx<w/2-0.7;xx+=1.8){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(.95,1.25,.055),glass);win.position.set(xx,y,-d/2-.035);g.add(win);
  }
- const door=new THREE.Mesh(new THREE.BoxGeometry(.82,1.8,.12),wood);door.position.set(0,.95,-2.78);g.add(door);
- const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.08,.22,.2),darkStone);lintel.position.set(0,1.95,-2.8);g.add(lintel);
- // Taş köşe blokları ve ahşap balkon kirişleri eski kasaba siluetini güçlendirir.
- for(const bx of [-1.82,1.82])for(let by=.45;by<5.7;by+=1.05){const block=new THREE.Mesh(new THREE.BoxGeometry(.18,.42,.18),darkStone);block.position.set(bx,by,-2.75);g.add(block);}
- parkObjects.add(g);
- addRideCollider(x,z,2.0,'roman-house');
- // Evlerin arkasında farklı yükseklikte ikinci taş kütle: sokak duvarı/komşu yapı.
- if(variant%2===0){const wing=new THREE.Mesh(new THREE.BoxGeometry(2.2,4.8,4.2),stone);wing.position.set(side*2.7,2.4,1.1);wing.castShadow=true;wing.receiveShadow=true;g.add(wing);}
-}
-function addStreetRoad(points){
- const roadMat=new THREE.MeshStandardMaterial({color:0x817969,roughness:.96});
- const seamMat=new THREE.MeshStandardMaterial({color:0x554e43,roughness:1});
- for(let i=0;i<points.length-1;i++){
-  const a=points[i],b=points[i+1],ya=streetHeightAt(a[1]),yb=streetHeightAt(b[1]);
-  const start=new THREE.Vector3(a[0],ya,a[1]),end=new THREE.Vector3(b[0],yb,b[1]),dir=end.clone().sub(start),len=dir.length();
-  const slab=new THREE.Mesh(new THREE.BoxGeometry(2.55,.22,len+.35),roadMat);slab.position.copy(start).add(end).multiplyScalar(.5);slab.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir.normalize());slab.receiveShadow=true;slab.castShadow=true;parkObjects.add(slab);
-  for(const side of [-1,1]){
-   const curb=new THREE.Mesh(new THREE.BoxGeometry(.22,.28,len+.25),seamMat);curb.position.copy(slab.position);curb.position.x+=side*1.38;curb.quaternion.copy(slab.quaternion);parkObjects.add(curb);
-  }
- }
- // Kaldırım taşları ve duvar lambaları, her iki tarafta tekrarlı ama düşük maliyetli.
- for(let i=0;i<points.length-1;i+=2){
-  const p=points[i],next=points[i+1],dx=next[0]-p[0],dz=next[1]-p[1],len=Math.hypot(dx,dz)||1,nx=dz/len,nz=-dx/len;
-  for(const side of [-1,1]){
-   const curb=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,2.2),seamMat);curb.position.set(p[0]+nx*side*1.75,streetHeightAt(p[1])+.1,p[1]+nz*side*1.75);curb.rotation.y=Math.atan2(dx,dz);parkObjects.add(curb);
-  }
- }
-}
-function addStreetStairs(x,z,width=2.45,count=7,drop=.16){
- const stone=new THREE.MeshStandardMaterial({color:0x8a806f,roughness:1}),edge=new THREE.MeshStandardMaterial({color:0x514b42,roughness:1});
- for(let i=0;i<count;i++){
-  const step=new THREE.Mesh(new THREE.BoxGeometry(width,.18,.62),stone);step.position.set(x,streetHeightAt(z-i*.62)-i*drop*.42,z-i*.62);step.receiveShadow=true;step.castShadow=true;parkObjects.add(step);
-  const nose=new THREE.Mesh(new THREE.BoxGeometry(width,.08,.12),edge);nose.position.set(x,step.position.y+.1,z-i*.62-.25);parkObjects.add(nose);
- }
-}
-function addStreetJump(x,z,width=2.5,height=2.8,length=8){
- const mat=new THREE.MeshStandardMaterial({color:0x6f6250,roughness:.9});
- const geo=new THREE.BufferGeometry();
- const y=streetHeightAt(z),verts=[x-width/2,y,z,x+width/2,y,z,x-width/2,y+height,z-length,x+width/2,y+height,z-length,x-width/2,y-.12,z-length,x+width/2,y-.12,z-length];
- geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex([0,2,1,1,2,3,2,4,3,3,4,5]);geo.computeVertexNormals();
- const ramp=new THREE.Mesh(geo,mat);ramp.material.side=THREE.DoubleSide;ramp.castShadow=true;ramp.receiveShadow=true;parkObjects.add(ramp);
- for(const side of [-1,1]){const rail=bar(parkObjects,[x+side*width*.48,y+.12,z],[x+side*width*.48,y+height,z-length],.11,new THREE.MeshStandardMaterial({color:0x4b4237,roughness:.8}),7);rail.castShadow=true;}
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(Math.min(w*.72,5),.55,.16),new THREE.MeshStandardMaterial({color:variant%2?0xd71920:0xf0a51b,roughness:.7}));
+ sign.position.set(0,Math.min(h-1.1,4.2),-d/2-.12);g.add(sign);
+ parkObjects.add(g);addRideCollider(x,z,Math.max(w,d)*.43,'urban-building');
 }
 function buildStreetMap(){
  if(streetBuilt)return;
  streetBuilt=true;parkBuilt=false;mountainBuilt=false;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
- ground.visible=false;ground.material.color.set(0x62594b);ground.material.roughness=1;scene.background=new THREE.Color(0x9aabb0);
- // Antik kasaba yamaç zemini: sokakların altına eğimli, düşük poligonlu kaya/toprak yüzeyi.
- const cols=54,rows=176,positions=[],colors=[],uvs=[],indices=[];
- for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-  const x=-105+210*i/cols,z=55-700*j/rows;
-  const wave=(Math.sin(x*.075+z*.021)*.42+Math.sin(z*.047-x*.033)*.34);
-  const shoulder=Math.max(0,Math.abs(x-10)-42)*.018;
-  const y=streetHeightAt(z)-1.9+wave+shoulder;
-  positions.push(x,y,z);uvs.push(i/cols*8,j/rows*12);
-  const tint=.78+Math.sin(x*.13+z*.09)*.035;
-  colors.push(.34*tint,.29*tint,.22*tint);
- }
- for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1,d=c+1;indices.push(a,c,b,b,c,d);}
- const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));terrainGeo.setIndex(indices);terrainGeo.computeVertexNormals();
- const terrainMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide});
- const hillside=new THREE.Mesh(terrainGeo,terrainMat);hillside.receiveShadow=true;parkObjects.add(hillside);
- const routes=streetRoutes;
- for(let r=0;r<routes.length;r++){
-  const route=routes[r];addStreetRoad(route.points);
-  for(let i=1;i<route.points.length-1;i+=2){
-   const p=route.points[i],n=route.points[i+1],dx=n[0]-p[0],dz=n[1]-p[1],len=Math.hypot(dx,dz)||1,nx=dz/len,nz=-dx/len;
-   for(const side of [-1,1])addStreetHouse(p[0]+nx*side*4.1,p[1]+nz*side*4.1,side,(i+r)%4);
-  }
-  // Her rotanın kendine ait merdiven, dik rampa ve uzun uçuş bölümleri.
-  const base=route.points[Math.floor(route.points.length*.32)];
-  addStreetStairs(base[0],base[1],2.45,8,.18);
-  const jump=route.points[Math.floor(route.points.length*.58)];
-  addStreetJump(jump[0],jump[1],2.6,3.1+r*.65,9+r*1.5);
-  const big=route.points[Math.floor(route.points.length*.82)];
-  addStreetJump(big[0],big[1],2.7,4.2+r*.8,12+r*2);
-  // Sokak isim levhası.
-  const sign=new THREE.Group(),board=new THREE.Mesh(new THREE.BoxGeometry(2.7,.62,.12),new THREE.MeshStandardMaterial({color:0x34372f,roughness:.8}));
-  board.position.y=3.4;sign.add(board);
-  const c=document.createElement('canvas');c.width=512;c.height=128;const cx=c.getContext('2d');cx.fillStyle='#eee3c9';cx.font='bold 42px Georgia';cx.textAlign='center';cx.fillText(route.name,256,80);
-  const label=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.58),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));label.position.set(0,3.4,.07);sign.add(label);sign.position.set(route.start[0]+(r===0?-2.3:r===1?2.3:0),streetHeightAt(24),24);parkObjects.add(sign);
- }
- // Uzakta antik kemerler ve sur silueti; yolun dar koridor hissini korur.
- const archMat=new THREE.MeshStandardMaterial({color:0x776b59,roughness:1});
- for(let i=0;i<7;i++){
-  const z=-75-i*78;
+ ground.visible=true;ground.material.color.set(0x55585a);ground.material.roughness=1;scene.background=new THREE.Color(0x8ca1ad);
+ // Betonarme şehir zemini ve uzun, tek yönlü yokuş aşağı freeride hattı.
+ const asphalt=new THREE.Mesh(new THREE.PlaneGeometry(190,760),new THREE.MeshStandardMaterial({color:0x34383b,roughness:.98}));
+ asphalt.rotation.x=-Math.PI/2;asphalt.position.set(0,-.025,-345);asphalt.receiveShadow=true;parkObjects.add(asphalt);
+ const concrete=new THREE.MeshStandardMaterial({color:0x777b7d,roughness:1});
+ const curbMat=new THREE.MeshStandardMaterial({color:0xb2b0a8,roughness:1});
+ for(let z=28;z>-690;z-=18){
+  const y=streetHeightAt(z);
   for(const side of [-1,1]){
-   const x=side*77,post=new THREE.Mesh(new THREE.BoxGeometry(3,13,3),archMat);post.position.set(x,6.5,z);parkObjects.add(post);
+   const sidewalk=new THREE.Mesh(new THREE.BoxGeometry(4.2,.28,17.8),concrete);sidewalk.position.set(side*5.1,y-.02,z-8);sidewalk.receiveShadow=true;parkObjects.add(sidewalk);
+   const curb=new THREE.Mesh(new THREE.BoxGeometry(.22,.34,17.8),curbMat);curb.position.set(side*3.05,y+.02,z-8);parkObjects.add(curb);
+   if(Math.abs(z%72)<1){
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,6.4,8),new THREE.MeshStandardMaterial({color:0x33383b,metalness:.55,roughness:.45}));pole.position.set(side*7.1,y+3.2,z-8);parkObjects.add(pole);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(1.2,.09,.09),darkMat);arm.position.set(side*6.55,y+6.15,z-8);parkObjects.add(arm);
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.55,.16,.32),new THREE.MeshStandardMaterial({color:0xffe5a6,emissive:0x66502b}));lamp.position.set(side*6.05,y+6.08,z-8);parkObjects.add(lamp);
+   }
   }
  }
+ // Yoğun apartman blokları, dar arka sokaklar ve beton avlular.
+ for(let i=0;i<17;i++){
+  const z=18-i*39;
+  addUrbanBuilding(-12-(i%3)*2,z,9,25,12+(i%4)*3,[0x77736d,0x9b9488,0x5e666a,0xb0a18d][i%4],i);
+  addUrbanBuilding(12+(i%2)*2,z-12,10,27,14+(i%3)*4,[0x686d70,0x8d8175,0x777b73][i%3],i+1);
+ }
+ // Parkurun kırıldığı bölümlerde merdiven setleri, beton bloklar ve transfer rampaları.
+ for(let i=0;i<7;i++){
+  const z=-35-i*82,side=i%2?1:-1;
+  for(let n=0;n<7;n++){
+   const step=new THREE.Mesh(new THREE.BoxGeometry(3.2,.22,1.05),concrete);step.position.set(side*9,streetHeightAt(z-n*1.05)+.12+n*.2,z-n*1.05);parkObjects.add(step);
+  }
+  addParkRamp(side*1.2,z-12,5.5,1.8+(i%3)*.65,11+(i%2)*4);
+  addParkBox(-side*10,1.1,z-31,2.1,2.2,5,0x55595c);
+ }
+ // Duvar rayları, banklar, çöp konteynerleri, korkuluklar ve graffiti.
+ for(let i=0;i<22;i++){
+  const z=12-i*29,side=i%2?1:-1;
+  addParkBox(side*2.35,.65,z, .13,1.3,8,0x4a5054,{metalness:.55});
+  if(i%3===0){
+   addParkBox(side*8.4,.55,z-5,2.1,1.1,1.1,0x27634d);
+   addParkBox(-side*8.3,.42,z-9,2.8,.84,.85,0x30363a);
+  }
+ }
+ addGraffitiWall(-7,-60,Math.PI,'URBAN');addGraffitiWall(7,-185,0,'SEND IT');addGraffitiWall(-7,-360,Math.PI,'NO BRAKES');addGraffitiWall(7,-535,0,'FREERIDE');
+ // Son bölümde geniş beton plaza ve büyük final atlayışı.
+ addParkRamp(0,-590,8.5,5.2,23);
+ addParkBox(0,-.2,-650,34,.4,30,0x777b7d);
 }
-function startStreetRoute(id='roman'){
+function startStreetRoute(id='urban'){
  buildStreetMap();streetMode=true;mountainMode=false;parkMode=true;menuMode=false;showroomMode=false;
  modeSelect.classList.add('hidden');menu.style.display='none';hud.classList.remove('hidden');
- const route=streetRoutes.find(r=>r.id===id)||streetRoutes[0], [x,z]=route.start;
+ const [x,z]=streetRoutes[0].start;
  bike.position.set(x,streetHeightAt(z),z);bike.rotation.set(0,0,0);rider.visible=true;bike.visible=true;downhillBike.visible=false;
  speed=0;steer=0;verticalVelocity=0;jumpHeight=0;travelled=0;forkCompression=0;forkVelocity=0;rearBodyCompression=0;rearBodyVelocity=0;
  rewardedHundredMeters=0;airtimeSeconds=0;currentJumpRotation=0;wasAirborne=false;airRotation=0;cameraYaw=.54;cameraPitch=.28;firstPersonCamera=false;
  camera.position.set(x+4.5,streetHeightAt(z)+5,z+10);camera.lookAt(x,streetHeightAt(z)+1,z-5);
- document.querySelector('#status').textContent='ROMA ANTİK KASABA • '+route.name+' • DAR SOKAK İNİŞİ';
+ document.querySelector('#status').textContent='URBAN FREERIDE • ŞEHİR İNİŞİ • W/A/S/D • SPACE ZIPLA';
  if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();
 }
 
@@ -1143,10 +1099,10 @@ function animate(now) {
 
   // Park collision: keep the bike on the dirt lane and resolve ramp contact
   // against the same profile used to build the visible mesh.
-  if (parkMode && !mountainMode && !streetMode) {
+  if (parkMode && !mountainMode) {
     const laneCenter = THREE.MathUtils.clamp((bike.position.z + 80) / -80, 0, 1);
     const laneX = laneCenter < .25 ? 0 : laneCenter < .5 ? 2 : laneCenter < .75 ? 1 : -1;
-    bike.position.x = THREE.MathUtils.clamp(bike.position.x, laneX - 7.1, laneX + 7.1);
+    if(!streetMode)bike.position.x = THREE.MathUtils.clamp(bike.position.x, laneX - 7.1, laneX + 7.1);
     let rampSurface = 0;
     for (const ramp of parkRamps) {
       const t = (ramp.z - bike.position.z) / ramp.length;
