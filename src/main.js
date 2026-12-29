@@ -892,23 +892,13 @@ function buildStreetMap(){
   const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,650),edgeDark);
   shoulder.position.set(side*4.05,streetHeightAt(-305)-.08,-305);shoulder.rotation.x=-Math.atan(.45);shoulder.receiveShadow=true;parkObjects.add(shoulder);
  }
-}
- // URBAN 1 başlangıcına diğer parkurlardaki kırmızı metal ızgara rampadan bir adet.
+ // URBAN 1 başlangıcına tek kırmızı metal ızgara rampa.
  const rampChildStart=parkObjects.children.length;
- addParkRamp(0,18,4.8,2.4,8);
+ addParkRamp(0,17,4.8,2.4,8);
  for(const child of parkObjects.children.slice(rampChildStart)){
-  if(child.geometry && child.geometry.attributes && child.geometry.attributes.position){
-   const positions=child.geometry.attributes.position;
-   for(let i=0;i<positions.count;i++){
-    const z=positions.getZ(i);
-    positions.setY(i,positions.getY(i)+streetHeightAt(z));
-   }
-   positions.needsUpdate=true;
-   child.geometry.computeVertexNormals();
-  }else{
-   child.position.y+=streetHeightAt(child.position.z);
-  }
+  child.position.y+=streetHeightAt(child.position.z);
  }
+}
 
 function startStreetRoute(){
  buildStreetMap();streetMode=true;mountainMode=false;parkMode=true;menuMode=false;showroomMode=false;
@@ -1024,11 +1014,11 @@ function animate(now) {
   const left = keys.KeyA || keys.ArrowLeft;
   const right = keys.KeyD || keys.ArrowRight;
 
-  if (forward) speed += (streetMode?15:13) * dt;
+  if (forward) speed += (streetMode?24:13) * dt;
   if(streetMode && !brake && speed>0) speed += 2.1*dt;
   else speed -= 2.8 * dt;
   if (brake) speed -= 20 * dt;
-  speed = THREE.MathUtils.clamp(speed, 0, 22);
+  speed = THREE.MathUtils.clamp(speed, 0, streetMode?36:22);
 
   const steeringInput=(left?1:0)-(right?1:0);
   steer=THREE.MathUtils.damp(steer,steeringInput,5,dt);
@@ -1059,7 +1049,7 @@ function animate(now) {
   steeringBar.rotation.y=wheelSteer;
   // Pedal hızı gerçekçi bisiklet kadansına yakın tutulur; ayaklar
   // krankla aynı fazı takip eder, bağımsız hızlı salınmaz.
-  const cadence=speed>.6?speed*.34:0;
+  const cadence=speed>.6?Math.min(speed*.34,10):0;
   crankRig.rotation.x-=cadence*dt;
   rearCog.rotation.z-=cadence*dt;
   chainLinks.rotation.x-=cadence*dt*.18;
