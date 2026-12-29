@@ -702,21 +702,79 @@ function addMountainTerrain(){
  mountainTerrain=new THREE.Mesh(geo,mat);mountainTerrain.receiveShadow=true;parkObjects.add(mountainTerrain);
 }
 function addMountainPines(){
- const trunkGeo=new THREE.CylinderGeometry(.13,.23,2.5,6),leafGeo1=new THREE.ConeGeometry(1.15,2.7,7),leafGeo2=new THREE.ConeGeometry(.88,2.2,7),leafGeo3=new THREE.ConeGeometry(.62,1.7,7);
- const trunkMat=new THREE.MeshStandardMaterial({color:0x59402b,roughness:1}),leafMat=new THREE.MeshStandardMaterial({color:0x17452b,roughness:1}),leafMat2=new THREE.MeshStandardMaterial({color:0x245b35,roughness:1});
- const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,190),lower=new THREE.InstancedMesh(leafGeo1,leafMat,190),middle=new THREE.InstancedMesh(leafGeo2,leafMat2,190),upper=new THREE.InstancedMesh(leafGeo3,leafMat,190),dummy=new THREE.Object3D();let count=0;
- for(let z=28;z>-278;z-=9)for(const side of [-1,1]){
-  const x=side*(17+(Math.abs(Math.sin(z*.17))*22)+(count%4)*2.2);
-  if(mountainTrailDistance(x,z)<10)continue;
-  const scale=.78+(count%6)*.09,y=mountainHeightAt(x,z);
-  dummy.position.set(x,y+1.25*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=(count%7)*.7;dummy.updateMatrix();trunks.setMatrixAt(count,dummy.matrix);
-  for(const [mesh,offset,s] of [[lower,2.2,1],[middle,3.05,.83],[upper,3.8,.65]]){dummy.position.set(x,y+offset*scale,z);dummy.scale.setScalar(scale*s);dummy.updateMatrix();mesh.setMatrixAt(count,dummy.matrix);}
+ // Forest rendering: keep GPU instancing (the fastest practical choice for
+ // hundreds of repeated trees), but use richer silhouettes, per-tree colour
+ // variation and cheaper shadow casting instead of replacing it with hundreds
+ // of independent draw calls.
+ const trunkGeo=new THREE.CylinderGeometry(.12,.25,3.15,9,3);
+ const crownGeos=[
+  new THREE.ConeGeometry(1.55,2.55,13,3),
+  new THREE.ConeGeometry(1.27,2.35,13,3),
+  new THREE.ConeGeometry(.98,2.05,12,3),
+  new THREE.ConeGeometry(.68,1.72,11,3)
+ ];
+ // Slightly irregular branch edges make the crowns less like perfect cones.
+ crownGeos.forEach((geo,layer)=>{
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const angle=Math.atan2(z,x),edge=Math.abs(y)<(layer===0?.9:.82);
+   if(edge){const wobble=1+Math.sin(angle*5+layer)*.075+Math.sin(angle*9-layer)*.035;p.setX(i,x*wobble);p.setZ(i,z*wobble);}
+  }
+  p.needsUpdate=true;geo.computeVertexNormals();
+ });
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x59402b,roughness:1});
+ const foliageMats=[
+  new THREE.MeshStandardMaterial({color:0x17452b,roughness:1}),
+  new THREE.MeshStandardMaterial({color:0x205331,roughness:1}),
+  new THREE.MeshStandardMaterial({color:0x28633a,roughness:1}),
+  new THREE.MeshStandardMaterial({color:0x1b4b2d,roughness:1})
+ ];
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,190);
+ const crowns=crownGeos.map((geo,i)=>new THREE.InstancedMesh(geo,foliageMats[i],190));
+ const dummy=new THREE.Object3D(),treeTint=new THREE.Color();let count=0;
+ for(let z=28;z>-278;z-=7.2)for(const side of [-1,1]){
+  const x=side*(18+Math.abs(Math.sin(z*.17))*24+(count%5)*2.4);
+  if(mountainTrailDistance(x,z)<11)continue;
+  const scale=.82+(count%7)*.085,y=mountainHeightAt(x,z);
+  dummy.position.set(x,y+1.58*scale,z);
+  dummy.scale.set(scale,scale*(.92+(count%4)*.045),scale);
+  dummy.rotation.set(0,(count*1.73)%Math.PI*2,0);dummy.updateMatrix();
+  trunks.setMatrixAt(count,dummy.matrix);
+  // Four overlapping branch tiers form one fuller, asymmetric pine crown.
+  const tierData=[[2.45,1.22,1],[3.18,1.02,.91],[3.82,.79,.82],[4.38,.56,.72]];
+  crowns.forEach((mesh,i)=>{
+   const [height,width,tall]=tierData[i];
+   dummy.position.set(x,y+height*scale,z);
+   dummy.scale.set(scale*width,scale*tall,scale*width);
+   dummy.rotation.set(0,(count*1.73+i*.31)%Math.PI*2,0);dummy.updateMatrix();
+   mesh.setMatrixAt(count,dummy.matrix);
+   treeTint.setHSL(.31+(count%9)*.003,.34,.22+(count%5)*.012);
+   mesh.setColorAt(count,treeTint);
+  });
   count++;
  }
- [trunks,lower,middle,upper].forEach(mesh=>{mesh.count=count;mesh.castShadow=true;mesh.receiveShadow=true;parkObjects.add(mesh);});
- const bushGeo=new THREE.IcosahedronGeometry(.62,0),bushMat=new THREE.MeshStandardMaterial({color:0x315a32,roughness:1}),bushes=new THREE.InstancedMesh(bushGeo,bushMat,110);
- for(let n=0;n<110;n++){const z=24-(n*2.71)%290,x=(n%2?1:-1)*(13+(n*7%31));dummy.position.set(x,mountainHeightAt(x,z)+.25,z);dummy.scale.set(.7+(n%4)*.2,.45+(n%3)*.15,.7+(n%5)*.12);dummy.rotation.set(n*.4,n*.7,0);dummy.updateMatrix();bushes.setMatrixAt(n,dummy.matrix);}
- bushes.castShadow=true;parkObjects.add(bushes);
+ trunks.count=count;trunks.castShadow=true;trunks.receiveShadow=true;parkObjects.add(trunks);
+ crowns.forEach((mesh,i)=>{
+  mesh.count=count;
+  // Foliage receives the sun's shadow, but does not cast hundreds of
+  // overlapping shadow silhouettes; trunks remain the main shadow casters.
+  mesh.castShadow=false;mesh.receiveShadow=true;
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  parkObjects.add(mesh);
+ });
+ // Ground-level shrubs use a low-poly clustered shape and never cast shadows.
+ const bushGeo=new THREE.IcosahedronGeometry(.72,1);
+ const bushMat=new THREE.MeshStandardMaterial({color:0x315a32,roughness:1});
+ const bushes=new THREE.InstancedMesh(bushGeo,bushMat,150);
+ for(let n=0;n<150;n++){
+  const z=24-(n*2.03)%290,x=(n%2?1:-1)*(12+(n*7%34));
+  dummy.position.set(x,mountainHeightAt(x,z)+.28,z);
+  dummy.scale.set(.65+(n%5)*.13,.38+(n%4)*.13,.7+(n%6)*.1);
+  dummy.rotation.set(n*.37,n*.71,n*.13);dummy.updateMatrix();bushes.setMatrixAt(n,dummy.matrix);
+  treeTint.setHSL(.29+(n%7)*.008,.38,.22+(n%4)*.018);bushes.setColorAt(n,treeTint);
+ }
+ bushes.castShadow=false;bushes.receiveShadow=true;parkObjects.add(bushes);
 }
 function addTrailSegment(a,b,width=5,color=0x79543a){
  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
