@@ -488,6 +488,9 @@ let parkMode = false;
 let parkBuilt = false;
 const parkObjects = new THREE.Group();
 const parkRamps = [];
+// Lightweight gameplay collision proxies shared by both rideable maps.
+const rideColliders=[];
+function addRideCollider(x,z,radius,kind='solid'){rideColliders.push({x,z,radius,kind});}
 let mountainMode=false;
 let mountainBuilt=false;
 let mountainTerrain=null;
@@ -501,7 +504,10 @@ scene.add(parkObjects);
 
 function addParkBox(x,y,z,sx,sy,sz,color,materialOptions={}) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:0.94,...materialOptions}));
-  mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parkObjects.add(mesh);return mesh;
+  mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parkObjects.add(mesh);
+  // Ignore large ground/platform slabs; register actual ride-height obstacles.
+  if(sx<35&&sz<35&&sy>.28)addRideCollider(x,z,Math.max(.48,Math.hypot(sx,sz)*.34));
+  return mesh;
 }
 function addParkRamp(x,z,width,height,length) {
   // Kırmızı, yükseltilmiş metal ızgara rampa: yan kirişler, enine
@@ -572,6 +578,7 @@ function addBerm(x,z,radius,angle=0) {
   mesh.rotation.x=Math.PI/2;mesh.rotation.z=angle;mesh.position.set(x,.35,z);parkObjects.add(mesh);
 }
 function addTree(x,z,scale=1) {
+  addRideCollider(x,z,.48*scale,'tree');
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.23*scale,2.2*scale,7),new THREE.MeshStandardMaterial({color:0x62452d}));
   trunk.position.set(x,1.1*scale,z);parkObjects.add(trunk);
   const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05*scale,2.7*scale,7),new THREE.MeshStandardMaterial({color:0x244d31,roughness:1}));
@@ -597,7 +604,7 @@ function addGraffitiWall(x,z,rotation=0,text='RIDE') {
 }
 function buildBikePark() {
   if(parkBuilt)return;
-  parkBuilt=true;mountainBuilt=false;ground.visible=true;parkObjects.clear();parkRamps.length=0;
+  parkBuilt=true;mountainBuilt=false;ground.visible=true;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
   scene.background=new THREE.Color(0x9fc9e3); ground.material.color.set(0x385b36);
   addParkBox(0,-.8,-82,260,1.2,270,0x456b3c);
   const hillMat=new THREE.MeshStandardMaterial({color:0x527b45,roughness:1});
@@ -737,6 +744,7 @@ function addMountainPines(){
   const x=side*(18+Math.abs(Math.sin(z*.17))*24+(count%5)*2.4);
   if(mountainTrailDistance(x,z)<11)continue;
   const scale=.82+(count%7)*.085,y=mountainHeightAt(x,z);
+  addRideCollider(x,z,.52*scale,'tree');
   dummy.position.set(x,y+1.58*scale,z);
   dummy.scale.set(scale,scale*(.92+(count%4)*.045),scale);
   dummy.rotation.set(0,(count*1.73)%Math.PI*2,0);dummy.updateMatrix();
@@ -794,14 +802,14 @@ function addMudAndRocks(){
  const mudMat=new THREE.MeshStandardMaterial({color:0x30271f,roughness:.28,metalness:.05});
  for(let i=0;i<22;i++){const z=18-i*12.2,x=4*Math.sin(z*.04)+(i%3-1)*2.8;const puddle=new THREE.Mesh(new THREE.CircleGeometry(.45+(i%4)*.18,12),mudMat);puddle.rotation.x=-Math.PI/2;puddle.scale.set(1.5,.65,1);puddle.position.set(x+(i%2?1.2:-1.1),.105,z-2);parkObjects.add(puddle);}
  const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x62645e,roughness:1}),rocks=new THREE.InstancedMesh(rockGeo,rockMat,125),dummy=new THREE.Object3D();
- for(let i=0;i<125;i++){const z=25-(i*2.31)%300,x=(i%2?1:-1)*(10+(i*11%48));const sc=.35+(i%5)*.22;dummy.position.set(x,mountainHeightAt(x,z)+sc*.45,z);dummy.scale.set(sc*1.4,sc*.8,sc);dummy.rotation.set(i*.2,i*.8,i*.31);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);}
+ for(let i=0;i<125;i++){const z=25-(i*2.31)%300,x=(i%2?1:-1)*(10+(i*11%48));const sc=.35+(i%5)*.22;addRideCollider(x,z,sc*.9,'rock');dummy.position.set(x,mountainHeightAt(x,z)+sc*.45,z);dummy.scale.set(sc*1.4,sc*.8,sc);dummy.rotation.set(i*.2,i*.8,i*.31);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);}
  rocks.castShadow=true;rocks.receiveShadow=true;parkObjects.add(rocks);
  const logMat=new THREE.MeshStandardMaterial({color:0x533b27,roughness:1});
  for(let i=0;i<13;i++){const z=10-i*21,x=(i%2?1:-1)*(12+(i%4)*4),y=mountainHeightAt(x,z);bar(parkObjects,[x-1,y+.2,z],[x+1,y+.2,z+.35],.19,logMat,7);}
 }
 function buildMountainMap(){
  if(mountainBuilt)return;
- mountainBuilt=true;parkBuilt=false;ground.visible=false;parkObjects.clear();parkRamps.length=0;
+ mountainBuilt=true;parkBuilt=false;ground.visible=false;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
  scene.background=new THREE.Color(0x9bb9c2);ground.material.color.set(0x354b38);
  addMountainTerrain();addMountainPines();addMudAndRocks();
  for(let i=0;i<mountainMainPath.length-1;i++)addTrailSegment(mountainMainPath[i],mountainMainPath[i+1],5.8,0x79553a);
@@ -905,8 +913,19 @@ function animate(now) {
   const targetYaw = steer * 0.62;
   bike.rotation.y = THREE.MathUtils.damp(bike.rotation.y, targetYaw, 3.8, dt);
   const heading = bike.rotation.y;
-  bike.position.x -= Math.sin(heading) * speed * dt;
-  bike.position.z -= Math.cos(heading) * speed * dt;
+  // Resolve movement against tree trunks, rocks, barriers and solid props.
+  // Axis-separated sliding avoids the bike getting stuck at shallow angles.
+  const moveX=-Math.sin(heading)*speed*dt,moveZ=-Math.cos(heading)*speed*dt;
+  const bikeRadius=.62;
+  const blocked=(x,z)=>rideColliders.some(c=>{
+    const dx=x-c.x,dz=z-c.z,min=bikeRadius+c.radius;
+    return dx*dx+dz*dz<min*min;
+  });
+  const nextX=bike.position.x+moveX,nextZ=bike.position.z+moveZ;
+  if(!blocked(nextX,bike.position.z))bike.position.x=nextX;
+  else speed=Math.min(speed,1.2);
+  if(!blocked(bike.position.x,nextZ))bike.position.z=nextZ;
+  else speed=Math.min(speed,1.2);
   travelled += speed * dt;
   if(parkMode&&speed>1){const meters=Math.floor(travelled/100);if(meters>rewardedHundredMeters){rewardedHundredMeters=meters;careerStats.distance+=100;addCash(250,'100 m sürüş ödülü');}}
   wheelSteer=THREE.MathUtils.damp(wheelSteer,steer*.48,8,dt);
