@@ -1182,7 +1182,8 @@ function animate(now) {
     } else {
       desiredCamera = new THREE.Vector3(bike.position.x + 4.5, bike.position.y + 3.2, bike.position.z + 7.5);
     }
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-5.5 * dt));
+    if(parkMode && firstPersonCamera) camera.position.copy(desiredCamera);
+    else camera.position.lerp(desiredCamera, 1 - Math.exp(-5.5 * dt));
     camera.lookAt(target);
   }
 
