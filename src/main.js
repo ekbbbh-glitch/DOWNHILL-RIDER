@@ -967,13 +967,18 @@ function buildStreetMap(){
  const stairMatA=new THREE.MeshStandardMaterial({color:0x777b79,roughness:.96});
  const stairMatB=new THREE.MeshStandardMaterial({color:0x5f6462,roughness:.96});
  const railMat=new THREE.MeshStandardMaterial({color:0x343b3d,metalness:.62,roughness:.55});
+ const longStairSteps=[];
  for(let i=0;i<longStepCount;i++){
-  const z=longStairStart-i*longStepDepth,rise=.42;
-  const step=new THREE.Mesh(new THREE.BoxGeometry(8.2,rise,longStepDepth*.99),i%2?stairMatA:stairMatB);
-  step.position.set(0,streetHeightAt(z)+(i+1)*longRise+rise*.5,z);
-  step.rotation.x=-Math.atan(.45+longRise/longStepDepth);
+  const z=longStairStart-i*longStepDepth;
+  const stepLift=(i+1)*longRise;
+  // Basamak üst yüzeyi, bisikletin takip ettiği yol yüksekliği + basamak yükseltisiyle tam çakışır.
+  const step=new THREE.Mesh(new THREE.BoxGeometry(8.2,.20,longStepDepth*.99),i%2?stairMatA:stairMatB);
+  step.position.set(0,streetHeightAt(z)+stepLift-.10,z);
+  step.rotation.x=-Math.atan(.45);
   step.receiveShadow=true;step.castShadow=false;parkObjects.add(step);
+  longStairSteps.push({z,rise:stepLift});
  }
+ streetStairSets.push({startZ:longStairStart,steps:longStairSteps});
  for(const x of [-4.35,4.35]){
   for(let i=0;i<=18;i++){
    const n=Math.min(89,i*5),z=longStairStart-n*longStepDepth;
@@ -985,7 +990,7 @@ function buildStreetMap(){
   const railLength=longStepCount*longStepDepth;
   const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,railLength),railMat);
   rail.position.set(x,streetHeightAt(longStairStart)+longRise+1.12-longRise*.5,longStairStart-railLength*.5);
-  rail.rotation.x=-Math.atan(.45+longRise/longStepDepth);parkObjects.add(rail);
+  rail.rotation.x=-Math.atan(.45-longRise/longStepDepth);parkObjects.add(rail);
  }
 
  // Yolun iki yaninda tamamen bos drenaj arkları.
