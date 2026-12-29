@@ -856,7 +856,7 @@ function addMudAndRocks(){
 
 let streetMode=false;
 let streetBuilt=false;
-function streetHeightAt(z){return 15+(z-20)*0.02;}
+function streetHeightAt(z){return 28+(z-20)*0.037;}
 function buildStreetMap(){
  if(streetBuilt)return;
  streetBuilt=true;parkBuilt=false;mountainBuilt=false;ground.visible=true;
@@ -865,7 +865,7 @@ function buildStreetMap(){
  ground.material.color.set(0x59645e);ground.material.roughness=1;
  // Uzun, dar ve dümdüz parke taşı inişi. Tek InstancedMesh kullanımı GTX 960M için hafif kalır.
  const roadBase=new THREE.Mesh(new THREE.BoxGeometry(6.35,.18,650),new THREE.MeshStandardMaterial({color:0x373a3a,roughness:1}));
- roadBase.position.set(0,streetHeightAt(-305)-.11,-305);roadBase.rotation.x=-Math.atan(.02);roadBase.receiveShadow=true;parkObjects.add(roadBase);
+ roadBase.position.set(0,streetHeightAt(-305)-.11,-305);roadBase.rotation.x=-Math.atan(.037);roadBase.receiveShadow=true;parkObjects.add(roadBase);
  const stoneGeo=new THREE.BoxGeometry(.72,.13,.82);
  const stoneMat=new THREE.MeshStandardMaterial({color:0x888780,roughness:.96});
  const columns=8,rows=720,stones=new THREE.InstancedMesh(stoneGeo,stoneMat,columns*rows);
