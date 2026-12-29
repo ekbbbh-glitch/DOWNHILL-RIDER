@@ -899,15 +899,16 @@ function buildStreetMap(){
  for(const child of parkObjects.children.slice(rampChildStart)){
   child.position.y+=streetHeightAt(child.position.z)-.12;
  }
- // Her sette 8 geniş basamak; yolun eğimiyle aynı doğrultuda, araları açık.
+ // Daha aşağıda başlayan, daha geniş ve iri 12'şer basamaklı üç merdiven seti.
  streetStairSets.length=0;
- const stairStartZ=[-3,-21,-39];
+ const stairStartZ=[-11,-39,-67];
+ const stairWidth=7.35,stairDepth=1.05,stairStepCount=12;
  for(const startZ of stairStartZ){
   const steps=[];
-  for(let n=0;n<8;n++){
-   const z=startZ-n*.78;
-   const rise=(n+1)*.105;
-   const step=new THREE.Mesh(new THREE.BoxGeometry(6.05,rise,.78),
+  for(let n=0;n<stairStepCount;n++){
+   const z=startZ-n*stairDepth;
+   const rise=(n+1)*.13;
+   const step=new THREE.Mesh(new THREE.BoxGeometry(stairWidth,rise,stairDepth),
     new THREE.MeshStandardMaterial({color:n%2?0x777a78:0x686d6b,roughness:.96}));
    step.position.set(0,streetHeightAt(z)+rise*.5,z);
    step.rotation.x=-Math.atan(.45);
@@ -1182,7 +1183,7 @@ function animate(now) {
   if(streetMode){
     for(const set of streetStairSets){
       for(const step of set.steps){
-        if(Math.abs(bike.position.z-step.z)<.43)streetStepLift=Math.max(streetStepLift,step.rise);
+        if(Math.abs(bike.position.z-step.z)<.57)streetStepLift=Math.max(streetStepLift,step.rise);
       }
     }
   }
