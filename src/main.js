@@ -973,7 +973,6 @@ function buildStreetMap(){
   step.position.set(0,streetHeightAt(z)+(i+1)*longRise+rise*.5,z);
   step.rotation.x=-Math.atan(.45+longRise/longStepDepth);
   step.receiveShadow=true;step.castShadow=false;parkObjects.add(step);
-  addRideCollider(0,z,4.25,'stair');
  }
  for(const x of [-4.35,4.35]){
   for(let i=0;i<=18;i++){
