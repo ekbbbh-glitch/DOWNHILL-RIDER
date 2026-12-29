@@ -454,6 +454,7 @@ document.querySelectorAll('.mode-title').forEach((button) => {
   });
 });
 
+document.querySelector('#urban-one').addEventListener('click',startStreetRoute);
 document.querySelectorAll('[data-mountain-route]').forEach(button=>button.addEventListener('click',()=>startMountainRoute(button.dataset.mountainRoute)));
 document.querySelector('#park-one').addEventListener('click', () => {
   try {
@@ -854,6 +855,56 @@ function addMudAndRocks(){
 }
 
 let streetMode=false;
+let streetBuilt=false;
+function streetHeightAt(z){return 15+(z-20)*0.02;}
+function buildStreetMap(){
+ if(streetBuilt)return;
+ streetBuilt=true;parkBuilt=false;mountainBuilt=false;ground.visible=true;
+ parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
+ scene.background=new THREE.Color(0x9baab0);
+ ground.material.color.set(0x59645e);ground.material.roughness=1;
+ // Uzun, dar ve dümdüz parke taşı inişi. Tek InstancedMesh kullanımı GTX 960M için hafif kalır.
+ const roadBase=new THREE.Mesh(new THREE.BoxGeometry(6.35,.18,650),new THREE.MeshStandardMaterial({color:0x373a3a,roughness:1}));
+ roadBase.position.set(0,streetHeightAt(-305)-.11,-305);roadBase.rotation.x=-Math.atan(.02);roadBase.receiveShadow=true;parkObjects.add(roadBase);
+ const stoneGeo=new THREE.BoxGeometry(.72,.13,.82);
+ const stoneMat=new THREE.MeshStandardMaterial({color:0x888780,roughness:.96});
+ const columns=8,rows=720,stones=new THREE.InstancedMesh(stoneGeo,stoneMat,columns*rows);
+ const dummy=new THREE.Object3D();
+ let index=0;
+ for(let row=0;row<rows;row++){
+  const z=19-row*.9;
+  for(let col=0;col<columns;col++){
+   const x=-2.72+col*.78+((row%2)*.39);
+   if(x>2.95)continue;
+   dummy.position.set(x,streetHeightAt(z)+.015,z);
+   dummy.rotation.set(-Math.atan(.02),0,((row+col)%3-1)*.012);
+   const shade=.82+((row*17+col*11)%19)/100;
+   dummy.scale.set(1,1,1);dummy.updateMatrix();stones.setMatrixAt(index,dummy.matrix);
+   stones.setColorAt(index,new THREE.Color().setRGB(shade,shade*.99,shade*.95));index++;
+  }
+ }
+ stones.count=index;stones.castShadow=false;stones.receiveShadow=true;parkObjects.add(stones);
+ const edgeMat=new THREE.MeshStandardMaterial({color:0xaaa79e,roughness:1});
+ const edgeDark=new THREE.MeshStandardMaterial({color:0x4c514f,roughness:1});
+ for(const side of [-1,1]){
+  const curb=new THREE.Mesh(new THREE.BoxGeometry(.22,.32,650),edgeMat);
+  curb.position.set(side*3.2,streetHeightAt(-305)+.04,-305);curb.rotation.x=-Math.atan(.02);curb.receiveShadow=true;parkObjects.add(curb);
+  const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,650),edgeDark);
+  shoulder.position.set(side*4.05,streetHeightAt(-305)-.08,-305);shoulder.rotation.x=-Math.atan(.02);shoulder.receiveShadow=true;parkObjects.add(shoulder);
+ }
+}
+function startStreetRoute(){
+ buildStreetMap();streetMode=true;mountainMode=false;parkMode=true;menuMode=false;showroomMode=false;
+ modeSelect.classList.add('hidden');menu.style.display='none';hud.classList.remove('hidden');
+ const x=0,z=18;
+ bike.position.set(x,streetHeightAt(z),z);bike.rotation.set(0,0,0);rider.visible=true;bike.visible=true;downhillBike.visible=false;
+ speed=0;steer=0;verticalVelocity=0;jumpHeight=0;travelled=0;forkCompression=0;forkVelocity=0;rearBodyCompression=0;rearBodyVelocity=0;
+ rewardedHundredMeters=0;airtimeSeconds=0;currentJumpRotation=0;wasAirborne=false;airRotation=0;cameraYaw=.54;cameraPitch=.28;firstPersonCamera=false;
+ camera.position.set(x+4.5,streetHeightAt(z)+5,z+10);camera.lookAt(x,streetHeightAt(z)+1,z-5);
+ document.querySelector('#status').textContent='URBAN 1 • PARKE TAŞI İNİŞİ • W/A/S/D • SPACE ZIPLA';
+ if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();
+}
+
 function buildMountainMap(){
  if(mountainBuilt)return;
  mountainBuilt=true;parkBuilt=false;ground.visible=true;ground.material.color.set(0x365b35);ground.material.roughness=1;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
@@ -1023,7 +1074,8 @@ function animate(now) {
   if (parkMode && !mountainMode) {
     const laneCenter = THREE.MathUtils.clamp((bike.position.z + 80) / -80, 0, 1);
     const laneX = laneCenter < .25 ? 0 : laneCenter < .5 ? 2 : laneCenter < .75 ? 1 : -1;
-    if(!streetMode)bike.position.x = THREE.MathUtils.clamp(bike.position.x, laneX - 7.1, laneX + 7.1);
+    if(streetMode)bike.position.x=THREE.MathUtils.clamp(bike.position.x,-2.65,2.65);
+    else bike.position.x = THREE.MathUtils.clamp(bike.position.x, laneX - 7.1, laneX + 7.1);
     let rampSurface = 0;
     for (const ramp of parkRamps) {
       const t = (ramp.z - bike.position.z) / ramp.length;
@@ -1091,7 +1143,7 @@ function animate(now) {
   rearBodyCompression = THREE.MathUtils.clamp(rearBodyCompression + rearBodyVelocity * dt, 0, 0.12);
   rider.position.y = -rearBodyCompression;
   torso.rotation.x = -0.55 + rearBodyCompression * 1.6;
-  bike.position.y = jumpHeight + (mountainMode?mountainHeightAt(bike.position.x,bike.position.z):0);
+  bike.position.y = jumpHeight + (mountainMode?mountainHeightAt(bike.position.x,bike.position.z):streetMode?streetHeightAt(bike.position.z):0);
 
   // Tekerleklerin dönme ekseni kendi yerel Z eksenidir; ön mafsal yönünü korur.
   // Tekerin dönüşü, teker düzlemi 90 derece çevrildikten sonra
