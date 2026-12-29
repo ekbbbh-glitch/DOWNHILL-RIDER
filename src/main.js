@@ -1082,15 +1082,10 @@ function animate(now) {
   legR.rotation.x=Math.sin(pedalPhase+Math.PI)*.34;
   rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,-steer*.08,6,dt);
   armL.rotation.z=THREE.MathUtils.damp(armL.rotation.z,steer*.1,7,dt);armR.rotation.z=THREE.MathUtils.damp(armR.rotation.z,steer*.1,7,dt);
-  // URBAN 1 merdivenlerinde Space yalnızca setin başında basılırsa drop yaptırır.
-  // Basılmazsa bisiklet basamakları normal şekilde tarar; otomatik fırlatma yok.
+  // Space ile tüm haritalarda zıplama; URBAN 1'de de merdiven başına bağlı değil.
   if(jumpQueued && jumpHeight<=.001){
-    if(streetMode){
-      const atStairStart=streetStairSets.some(set=>bike.position.z<=set.startZ+.9&&bike.position.z>=set.startZ-1.1);
-      if(atStairStart){verticalVelocity=8.2;jumpHeight=.001;}
-    }else{
-      verticalVelocity=6.8;jumpHeight=.001;
-    }
+    verticalVelocity=streetMode?8.2:6.8;
+    jumpHeight=.001;
   }
   jumpQueued=false;
   verticalVelocity -= 13 * dt;
