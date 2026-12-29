@@ -171,3 +171,11 @@ canvas{display:block}
 .mountain-route-art{font-size:44px;filter:drop-shadow(0 5px 7px #000)}
 .mountain-route-card b{font-size:15px;letter-spacing:1.6px}.mountain-route-card small{font-size:9px;letter-spacing:1px;color:#c3cbbd;text-align:center}
 @media(max-width:700px){#mountain-list{top:20%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mountain-route-card{min-height:130px}.mountain-route-art{font-size:30px}.mountain-route-card b{font-size:11px}.mountain-route-card small{font-size:7px}}
+
+
+/* Ancient Roman downhill route picker */
+#street-list{position:absolute;z-index:7;top:25%;left:50%;transform:translateX(-50%);width:min(900px,92vw);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;pointer-events:auto}
+#street-list.hidden{display:none!important}
+.street-route-card{background:linear-gradient(155deg,#554536,#211b16 72%);border-color:#a99a7d}
+.street-route-card:hover{border-color:#e2c99a}
+@media(max-width:700px){#street-list{top:20%;grid-template-columns:repeat(1,minmax(0,1fr));gap:8px;max-height:65vh;overflow:auto}.street-route-card{min-height:112px}}
