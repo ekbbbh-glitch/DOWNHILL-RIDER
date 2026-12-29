@@ -893,6 +893,23 @@ function buildStreetMap(){
   shoulder.position.set(side*4.05,streetHeightAt(-305)-.08,-305);shoulder.rotation.x=-Math.atan(.45);shoulder.receiveShadow=true;parkObjects.add(shoulder);
  }
 }
+ // URBAN 1 başlangıcına diğer parkurlardaki kırmızı metal ızgara rampadan bir adet.
+ const rampChildStart=parkObjects.children.length;
+ addParkRamp(0,18,4.8,2.4,8);
+ for(const child of parkObjects.children.slice(rampChildStart)){
+  if(child.geometry && child.geometry.attributes && child.geometry.attributes.position){
+   const positions=child.geometry.attributes.position;
+   for(let i=0;i<positions.count;i++){
+    const z=positions.getZ(i);
+    positions.setY(i,positions.getY(i)+streetHeightAt(z));
+   }
+   positions.needsUpdate=true;
+   child.geometry.computeVertexNormals();
+  }else{
+   child.position.y+=streetHeightAt(child.position.z);
+  }
+ }
+
 function startStreetRoute(){
  buildStreetMap();streetMode=true;mountainMode=false;parkMode=true;menuMode=false;showroomMode=false;
  modeSelect.classList.add('hidden');menu.style.display='none';hud.classList.remove('hidden');
