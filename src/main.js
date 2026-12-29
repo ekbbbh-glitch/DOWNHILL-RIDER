@@ -842,7 +842,7 @@ function addMudAndRocks(){
 }
 function buildMountainMap(){
  if(mountainBuilt)return;
- mountainBuilt=true;parkBuilt=false;ground.visible=false;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
+ mountainBuilt=true;parkBuilt=false;ground.visible=true;ground.material.color.set(0x365b35);ground.material.roughness=1;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
  scene.background=new THREE.Color(0x9bb9c2);ground.material.color.set(0x354b38);
  addMountainTerrain();addMountainPines();addMudAndRocks();
  for(let i=0;i<mountainMainPath.length-1;i++)addTrailSegment(mountainMainPath[i],mountainMainPath[i+1],5.8,0x79553a);
