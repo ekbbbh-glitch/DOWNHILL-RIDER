@@ -963,34 +963,34 @@ function buildStreetMap(){
  }
 
  // 90 basamakli uzun, kalin ve belirgin egimli merdiven.
- const longStairStart=-151,longStepCount=90,longStepDepth=.82,longRise=.16;
+ const longStairStart=-151,longStepCount=90,longStepDepth=.82;
  const stairMatA=new THREE.MeshStandardMaterial({color:0x777b79,roughness:.96});
  const stairMatB=new THREE.MeshStandardMaterial({color:0x5f6462,roughness:.96});
  const railMat=new THREE.MeshStandardMaterial({color:0x343b3d,metalness:.62,roughness:.55});
  const longStairSteps=[];
  for(let i=0;i<longStepCount;i++){
   const z=longStairStart-i*longStepDepth;
-  const stepLift=(i+1)*longRise;
-  // Basamak üst yüzeyi, bisikletin takip ettiği yol yüksekliği + basamak yükseltisiyle tam çakışır.
+  // Basamaklar yükselti eklemeden yolun tam eğimini ve yüksekliğini takip eder.
   const step=new THREE.Mesh(new THREE.BoxGeometry(8.2,.20,longStepDepth*.99),i%2?stairMatA:stairMatB);
-  step.position.set(0,streetHeightAt(z)+stepLift-.10,z);
+  step.position.set(0,streetHeightAt(z)-.10,z);
   step.rotation.x=-Math.atan(.45);
   step.receiveShadow=true;step.castShadow=false;parkObjects.add(step);
-  longStairSteps.push({z,rise:stepLift});
+  longStairSteps.push({z,rise:0});
  }
  streetStairSets.push({startZ:longStairStart,steps:longStairSteps});
  for(const x of [-4.35,4.35]){
   for(let i=0;i<=18;i++){
    const n=Math.min(89,i*5),z=longStairStart-n*longStepDepth;
-   const y=streetHeightAt(z)+(n+1)*longRise+1.12;
+   const y=streetHeightAt(z)+1.12;
    addRideCollider(x,z,.24,'stair-rail');
    const post=new THREE.Mesh(new THREE.BoxGeometry(.15,1.25,.15),railMat);
    post.position.set(x,y-.55,z);parkObjects.add(post);
   }
   const railLength=longStepCount*longStepDepth;
+  const railCenterZ=longStairStart-railLength*.5;
   const rail=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,railLength),railMat);
-  rail.position.set(x,streetHeightAt(longStairStart)+longRise+1.12-longRise*.5,longStairStart-railLength*.5);
-  rail.rotation.x=-Math.atan(.45-longRise/longStepDepth);parkObjects.add(rail);
+  rail.position.set(x,streetHeightAt(railCenterZ)+1.12,railCenterZ);
+  rail.rotation.x=-Math.atan(.45);parkObjects.add(rail);
  }
 
  // Yolun iki yaninda tamamen bos drenaj arkları.
