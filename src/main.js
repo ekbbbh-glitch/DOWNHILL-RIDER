@@ -18,7 +18,7 @@ app.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x52718b, 2.1));
 const sun = new THREE.DirectionalLight(0xffffff, 2.0);
 sun.position.set(-5, 32, 12);
-sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-95;sun.shadow.camera.right=95;sun.shadow.camera.top=110;sun.shadow.camera.bottom=-110;sun.shadow.bias=-0.00025;sun.shadow.radius=3;
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-130;sun.shadow.camera.right=130;sun.shadow.camera.top=75;sun.shadow.camera.bottom=-275;sun.shadow.bias=-0.00025;sun.shadow.radius=3;
 scene.add(sun);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
@@ -365,7 +365,7 @@ function applyHelmet(id){const item=helmetCatalog.find(x=>x.id===id)||helmetCata
 function returnToMainMenu(){
  document.querySelector('#career-screen').classList.add('hidden');
  if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
- parkMode=false;mountainMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;
+ parkMode=false;mountainMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;ground.visible=true;
  hud.classList.add('hidden');modeSelect.classList.add('hidden');dealerScreen.classList.add('hidden');document.querySelector('#garage-screen').classList.add('hidden');
  menu.style.display='block';notice.textContent='';
  bike.position.set(0,0,0);bike.rotation.set(0,0,0);bike.visible=true;
@@ -597,7 +597,7 @@ function addGraffitiWall(x,z,rotation=0,text='RIDE') {
 }
 function buildBikePark() {
   if(parkBuilt)return;
-  parkBuilt=true;mountainBuilt=false;parkObjects.clear();parkRamps.length=0;
+  parkBuilt=true;mountainBuilt=false;ground.visible=true;parkObjects.clear();parkRamps.length=0;
   scene.background=new THREE.Color(0x9fc9e3); ground.material.color.set(0x385b36);
   addParkBox(0,-.8,-82,260,1.2,270,0x456b3c);
   const hillMat=new THREE.MeshStandardMaterial({color:0x527b45,roughness:1});
@@ -743,7 +743,7 @@ function addMudAndRocks(){
 }
 function buildMountainMap(){
  if(mountainBuilt)return;
- mountainBuilt=true;parkBuilt=false;parkObjects.clear();parkRamps.length=0;
+ mountainBuilt=true;parkBuilt=false;ground.visible=false;parkObjects.clear();parkRamps.length=0;
  scene.background=new THREE.Color(0x9bb9c2);ground.material.color.set(0x354b38);
  addMountainTerrain();addMountainPines();addMudAndRocks();
  for(let i=0;i<mountainMainPath.length-1;i++)addTrailSegment(mountainMainPath[i],mountainMainPath[i+1],5.8,0x79553a);
