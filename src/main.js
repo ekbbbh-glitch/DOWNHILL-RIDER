@@ -441,6 +441,7 @@ document.querySelectorAll('.menu-button').forEach((button) => {
 
 const parkList = document.querySelector('#park-list');
 const mountainList = document.querySelector('#mountain-list');
+const streetList = document.querySelector('#street-list');
 
 document.querySelectorAll('.mode-title').forEach((button) => {
   button.addEventListener('click', () => {
@@ -448,6 +449,7 @@ document.querySelectorAll('.mode-title').forEach((button) => {
     button.classList.add('selected');
     parkList.classList.toggle('hidden', button.dataset.mode !== 'parkour');
     mountainList.classList.toggle('hidden', button.dataset.mode !== 'mountain');
+    streetList.classList.toggle('hidden', button.dataset.mode !== 'street');
     document.querySelector('#mode-hint').textContent = button.dataset.mode==='mountain'?'MOUNTAIN • BİR DAĞ ROTASI SEÇ':button.textContent + ' MODU SEÇİLDİ';
   });
 });
