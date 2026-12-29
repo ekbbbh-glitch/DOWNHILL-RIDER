@@ -961,6 +961,46 @@ function buildStreetMap(){
   fruit.position.set(x,streetHeightAt(z)+.2,z);
   fruit.scale.set(1,.82,1.08);
   fruit.castShadow=false;parkObjects.add(fruit);
+  // Meyve kasası rampasının daha aşağısında 90 basamaklı uzun merdiven.
+  const longStairStart=-151, longStepCount=90, longStepDepth=.62, longRise=.105;
+  const stairMatA=new THREE.MeshStandardMaterial({color:0x777b79,roughness:.96});
+  const stairMatB=new THREE.MeshStandardMaterial({color:0x5f6462,roughness:.96});
+  const railMat=new THREE.MeshStandardMaterial({color:0x343b3d,metalness:.62,roughness:.55});
+  for(let i=0;i<longStepCount;i++){
+   const z=longStairStart-i*longStepDepth,rise=.18;
+   const step=new THREE.Mesh(new THREE.BoxGeometry(8.2,rise,longStepDepth*.98),i%2?stairMatA:stairMatB);
+   step.position.set(0,streetHeightAt(z)+(i+1)*longRise+rise*.5,z);
+   step.rotation.x=-Math.atan(.45);step.receiveShadow=true;parkObjects.add(step);
+  }
+  for(const x of [-4.35,4.35]){
+   for(let i=0;i<=18;i++){
+    const n=Math.min(89,i*5),z=longStairStart-n*longStepDepth;
+    const y=streetHeightAt(z)+(n+1)*longRise+1.02;
+    const post=new THREE.Mesh(new THREE.BoxGeometry(.12,1.08,.12),railMat);
+    post.position.set(x,y-.48,z);parkObjects.add(post);
+   }
+   for(let i=0;i<18;i++){
+    const n=i*5,z=longStairStart-(n+2.5)*longStepDepth;
+    const y=streetHeightAt(z)+(n+3.5)*longRise+1.02;
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,longStepDepth*5.12),railMat);
+    rail.position.set(x,y,z);rail.rotation.x=-Math.atan(.45+longRise/longStepDepth);parkObjects.add(rail);
+   }
+  }
+
+  // Kaldırım boyunca iki yanda boş, su içermeyen uzun drenaj kanalları.
+  const drainBedMat=new THREE.MeshStandardMaterial({color:0x454b4b,roughness:1});
+  const drainWallMat=new THREE.MeshStandardMaterial({color:0x777b78,roughness:.98});
+  for(const side of [-1,1]){
+   const channelX=side*5.05;
+   const bed=new THREE.Mesh(new THREE.BoxGeometry(.82,.12,650),drainBedMat);
+   bed.position.set(channelX,streetHeightAt(-305)-.19,-305);
+   bed.rotation.x=-Math.atan(.45);bed.receiveShadow=true;parkObjects.add(bed);
+   for(const edge of [-1,1]){
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(.12,.34,650),drainWallMat);
+    wall.position.set(channelX+edge*.35,streetHeightAt(-305)-.015,-305);
+    wall.rotation.x=-Math.atan(.45);wall.receiveShadow=true;parkObjects.add(wall);
+   }
+  }
  }
 }
 
