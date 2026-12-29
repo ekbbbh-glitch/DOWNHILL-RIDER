@@ -162,3 +162,12 @@ canvas{display:block}
 .upgrade-copy{min-width:0}.upgrade-copy b,.upgrade-copy small,.upgrade-copy em{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.upgrade-copy b{font-size:8px}.upgrade-copy small{font-size:7px;color:#aab2b6;margin-top:3px}.upgrade-copy em{font-size:7px;color:#d5a76b;font-style:normal;margin-top:3px}.upgrade-option>strong{font-size:7px;color:#ffbd6d;white-space:nowrap}.helmet-mini{width:28px;height:24px;margin:auto}
 #garage-upgrade-action,#garage-helmet-action{width:100%;margin-top:8px;padding:10px 6px;background:linear-gradient(100deg,#d71920,#a80f17);border:0;color:#fff;font-size:9px;font-weight:1000;letter-spacing:.5px;cursor:pointer}#garage-upgrade-note,#garage-helmet-note{display:block;min-height:23px;margin-top:7px;color:#aeb8bd;font-size:8px;line-height:1.5}
 @media(max-width:650px){#dealer-helmet-catalog{max-height:48vh}.helmet-card{min-height:90px}#helmet-purchase-panel{left:auto;right:3%;top:auto;bottom:10%;width:125px;padding:9px}.helmet-catalog-grid{grid-template-columns:1fr 1fr}.garage-customize{max-height:none}.upgrade-option{grid-template-columns:28px minmax(0,1fr) auto}.upgrade-copy b{font-size:7px}}
+
+/* Mountain route picker */
+#mountain-list{position:absolute;z-index:7;top:25%;left:50%;transform:translateX(-50%);width:min(900px,92vw);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;pointer-events:auto}
+#mountain-list.hidden{display:none!important}
+.mountain-route-card{min-height:190px;padding:15px 10px;border:1px solid #82918b;background:linear-gradient(155deg,#23372d,#101915 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;box-shadow:0 14px 32px #000b;transition:transform .18s,border-color .18s}
+.mountain-route-card:hover{transform:translateY(-5px);border-color:#c6d9a0}
+.mountain-route-art{font-size:44px;filter:drop-shadow(0 5px 7px #000)}
+.mountain-route-card b{font-size:15px;letter-spacing:1.6px}.mountain-route-card small{font-size:9px;letter-spacing:1px;color:#c3cbbd;text-align:center}
+@media(max-width:700px){#mountain-list{top:20%;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mountain-route-card{min-height:130px}.mountain-route-art{font-size:30px}.mountain-route-card b{font-size:11px}.mountain-route-card small{font-size:7px}}
