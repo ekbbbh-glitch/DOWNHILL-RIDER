@@ -597,7 +597,7 @@ function addGraffitiWall(x,z,rotation=0,text='RIDE') {
 }
 function buildBikePark() {
   if(parkBuilt)return;
-  parkBuilt=true; parkObjects.clear(); parkRamps.length=0;
+  parkBuilt=true;mountainBuilt=false;parkObjects.clear();parkRamps.length=0;
   scene.background=new THREE.Color(0x9fc9e3); ground.material.color.set(0x385b36);
   addParkBox(0,-.8,-82,260,1.2,270,0x456b3c);
   const hillMat=new THREE.MeshStandardMaterial({color:0x527b45,roughness:1});
@@ -697,7 +697,7 @@ function addMountainTerrain(){
  }
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1,d=c+1;indices.push(a,c,b,b,c,d);}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setAttribute('uv2',new THREE.Float32BufferAttribute(uvs,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
- const maps=makeNoiseMaps();
+ const maps=makeNoiseMaps();maps.map.colorSpace=THREE.SRGBColorSpace;
  const mat=new THREE.MeshStandardMaterial({color:0xffffff,map:maps.map,normalMap:maps.normalMap,normalScale:new THREE.Vector2(.42,.42),roughnessMap:maps.roughnessMap,aoMap:maps.aoMap,aoMapIntensity:.62,displacementMap:maps.displacementMap,displacementScale:.055,roughness:.96,vertexColors:true});
  mountainTerrain=new THREE.Mesh(geo,mat);mountainTerrain.receiveShadow=true;parkObjects.add(mountainTerrain);
 }
@@ -743,7 +743,7 @@ function addMudAndRocks(){
 }
 function buildMountainMap(){
  if(mountainBuilt)return;
- mountainBuilt=true;parkObjects.clear();parkRamps.length=0;
+ mountainBuilt=true;parkBuilt=false;parkObjects.clear();parkRamps.length=0;
  scene.background=new THREE.Color(0x9bb9c2);ground.material.color.set(0x354b38);
  addMountainTerrain();addMountainPines();addMudAndRocks();
  for(let i=0;i<mountainMainPath.length-1;i++)addTrailSegment(mountainMainPath[i],mountainMainPath[i+1],5.8,0x79553a);
@@ -938,9 +938,12 @@ function animate(now) {
   wasAirborne = airborne;
   previousVerticalVelocity = verticalVelocity;
   const ridingBump = !airborne && parkMode
-    ? (Math.abs(Math.sin(travelled * 1.35)) * speed / 22) * (mountainMode?.075:.035)
+    ? (Math.abs(Math.sin(travelled * 1.35)) * speed / 22) * (mountainMode ? .075 : .035)
     : 0;
-  const forkTarget = THREE.MathUtils.clamp(impact + ridingBump, 0, forkTravel);
+  // Maşa frenleme sırasında öne dalar; farklı yay/sönümleme ayarları
+  // hem bu dalışı hem de iniş sonrası geri toparlanma hızını değiştirir.
+  const brakingDive=brake?Math.min(forkTravel*.62,(speed/22)*forkTravel*.62):0;
+  const forkTarget = THREE.MathUtils.clamp(impact + ridingBump + brakingDive, 0, forkTravel);
   const forkForce = (forkTarget - forkCompression) * forkSpring - forkVelocity * forkDamping;
   forkVelocity += forkForce * dt;
   forkCompression = THREE.MathUtils.clamp(forkCompression + forkVelocity * dt, 0, forkTravel);
@@ -995,6 +998,10 @@ function animate(now) {
   statusText.textContent = speed > 0.5 ? 'Sürüş başladı' : 'Sürmek için W tuşuna bas';
   renderer.render(scene, camera);
 }
+// Aktif bisiklet parçaları gölge haritasına katılır.
+bike.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
+downhillBike.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
+ground.receiveShadow=true;
 requestAnimationFrame(animate);
 
 addEventListener('resize', () => {
