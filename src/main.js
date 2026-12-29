@@ -908,7 +908,7 @@ function addStreetRoad(points){
 function addStreetStairs(x,z,width=2.45,count=7,drop=.16){
  const stone=new THREE.MeshStandardMaterial({color:0x8a806f,roughness:1}),edge=new THREE.MeshStandardMaterial({color:0x514b42,roughness:1});
  for(let i=0;i<count;i++){
-  const step=new THREE.Mesh(new THREE.BoxGeometry(width,.18,.62),stone);step.position.set(x,streetHeightAt(z-i*.62)-i*drop*.08,z-i*.62);step.receiveShadow=true;step.castShadow=true;parkObjects.add(step);
+  const step=new THREE.Mesh(new THREE.BoxGeometry(width,.18,.62),stone);step.position.set(x,streetHeightAt(z-i*.62)-i*drop*.42,z-i*.62);step.receiveShadow=true;step.castShadow=true;parkObjects.add(step);
   const nose=new THREE.Mesh(new THREE.BoxGeometry(width,.08,.12),edge);nose.position.set(x,step.position.y+.1,z-i*.62-.25);parkObjects.add(nose);
  }
 }
@@ -923,7 +923,22 @@ function addStreetJump(x,z,width=2.5,height=2.8,length=8){
 function buildStreetMap(){
  if(streetBuilt)return;
  streetBuilt=true;parkBuilt=false;mountainBuilt=false;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
- ground.visible=true;ground.material.color.set(0x62594b);ground.material.roughness=1;scene.background=new THREE.Color(0x9aabb0);
+ ground.visible=false;ground.material.color.set(0x62594b);ground.material.roughness=1;scene.background=new THREE.Color(0x9aabb0);
+ // Antik kasaba yamaç zemini: sokakların altına eğimli, düşük poligonlu kaya/toprak yüzeyi.
+ const cols=54,rows=176,positions=[],colors=[],uvs=[],indices=[];
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const x=-105+210*i/cols,z=55-700*j/rows;
+  const wave=(Math.sin(x*.075+z*.021)*.42+Math.sin(z*.047-x*.033)*.34);
+  const shoulder=Math.max(0,Math.abs(x-10)-42)*.018;
+  const y=streetHeightAt(z)-1.9+wave+shoulder;
+  positions.push(x,y,z);uvs.push(i/cols*8,j/rows*12);
+  const tint=.78+Math.sin(x*.13+z*.09)*.035;
+  colors.push(.34*tint,.29*tint,.22*tint);
+ }
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1,d=c+1;indices.push(a,c,b,b,c,d);}
+ const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));terrainGeo.setIndex(indices);terrainGeo.computeVertexNormals();
+ const terrainMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide});
+ const hillside=new THREE.Mesh(terrainGeo,terrainMat);hillside.receiveShadow=true;parkObjects.add(hillside);
  const routes=streetRoutes;
  for(let r=0;r<routes.length;r++){
   const route=routes[r];addStreetRoad(route.points);
