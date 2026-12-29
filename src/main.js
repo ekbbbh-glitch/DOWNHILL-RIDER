@@ -9,15 +9,18 @@ const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 50
 camera.position.set(5, 4, 8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 app.prepend(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x52718b, 2.1));
 const sun = new THREE.DirectionalLight(0xffffff, 2.0);
-sun.position.set(-5, 12, 7);
+sun.position.set(-5, 32, 12);
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-95;sun.shadow.camera.right=95;sun.shadow.camera.top=110;sun.shadow.camera.bottom=-110;sun.shadow.bias=-0.00025;sun.shadow.radius=3;
 scene.add(sun);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
 // A single, completely flat blue floor.
 const ground = new THREE.Mesh(
@@ -36,6 +39,7 @@ platformEdge.rotation.x=Math.PI/2;platformEdge.position.y=0.13;scene.add(platfor
 
 const bike = new THREE.Group();
 scene.add(bike);
+bike.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
 
 const frameMat = new THREE.MeshStandardMaterial({ color: 0xd8f044, roughness: 0.55 });
 const forkOuterMat=new THREE.MeshStandardMaterial({color:0x30363b,metalness:.55,roughness:.36});
@@ -238,6 +242,7 @@ const rearDisc=new THREE.Mesh(new THREE.TorusGeometry(.19,.014,5,28),dhMetalMat)
 const downhillRideExtras=new THREE.Group();
 downhillBike.children.slice(downhillBaseChildCount).forEach(child=>downhillRideExtras.add(child.clone(true)));
 bike.add(downhillRideExtras);
+const rideShockVisual=downhillRideExtras.children.find(child=>child.type==='Group'&&child.children.length===8)||null;
 
 const menu = document.querySelector('#main-menu');
 const modeSelect = document.querySelector('#mode-select');
@@ -344,7 +349,14 @@ document.querySelector('#buy-bike').addEventListener('click',()=>{
  saveProfile();buy.textContent='SATIN ALINDI';buy.disabled=true;
  message.textContent=(magma?'BIANCHI MAGMA':'DOWNHILL BİSİKLET')+' GARAJINA EKLENDİ';
 });
-function applySuspension(id){const item=suspensionCatalog.find(x=>x.id===id)||suspensionCatalog[0];forkOuterMat.color.set(item.color);shockBodyMat.color.set(item.color);shockSpringMat.color.set(item.accent);forkSpring=item.spring;forkDamping=item.damping;rearSpring=activeBikeType==='downhill'?item.rearSpring:180;rearDamping=activeBikeType==='downhill'?item.rearDamping:25;forkTravel=item.travel/1000*1.2;}
+function applySuspension(id){
+ const item=suspensionCatalog.find(x=>x.id===id)||suspensionCatalog[0];
+ forkOuterMat.color.set(item.color);shockBodyMat.color.set(item.color);shockSpringMat.color.set(item.accent);
+ forkSpring=item.spring;forkDamping=item.damping;rearSpring=activeBikeType==='downhill'?item.rearSpring:180;rearDamping=activeBikeType==='downhill'?item.rearDamping:25;
+ forkTravel=item.travel/1000*1.2;forkCompression=0;forkVelocity=0;rearBodyCompression=0;rearBodyVelocity=0;
+ if(rideShockVisual){rideShockVisual.scale.y=1;rideShockVisual.position.y=0;}
+ if(typeof saveProfile==='function')saveProfile();
+}
 function updateGarageSuspensions(){const wrap=document.querySelector('#garage-suspensions');wrap.innerHTML='';suspensionCatalog.forEach(item=>{const owned=ownedSuspensions.includes(item.id),card=document.createElement('button');card.type='button';card.className='upgrade-option'+(selectedSuspension===item.id?' selected':'');card.innerHTML='<span class="upgrade-swatch" style="--upgrade-color:'+item.color+';--upgrade-accent:'+item.accent+'"></span><span class="upgrade-copy"><b>'+item.name+'</b><small>'+item.brand+' • '+item.travel+' MM</small><em>'+item.desc+'</em></span><strong>'+(owned?'SAHİP':item.price.toLocaleString('tr-TR')+' ₺')+'</strong>';card.addEventListener('click',()=>{selectedSuspension=item.id;updateGarageSuspensions();document.querySelector('#garage-upgrade-action').textContent=owned?'BU SETİ TAK':item.price.toLocaleString('tr-TR')+' ₺ • SATIN AL';document.querySelector('#garage-upgrade-note').textContent=item.desc+' • Ön maşa'+(activeBikeType==='downhill'?' + arka amortisör':' (hardtail: yalnız ön)');});wrap.appendChild(card);});document.querySelector('#garage-suspension-active').textContent=suspensionCatalog.find(x=>x.id===activeSuspension).name;document.querySelector('#garage-upgrade-action').textContent=ownedSuspensions.includes(selectedSuspension)?'BU SETİ TAK':suspensionCatalog.find(x=>x.id===selectedSuspension).price.toLocaleString('tr-TR')+' ₺ • SATIN AL';}
 function updateGarageHelmets(){const wrap=document.querySelector('#garage-helmets');wrap.innerHTML='';helmetCatalog.forEach(item=>{const owned=ownedHelmets.includes(item.id),card=document.createElement('button');card.type='button';card.className='upgrade-option'+(selectedHelmet===item.id?' selected':'');card.innerHTML='<span class="helmet-mini" style="--helmet-color:'+item.color+';--helmet-accent:'+item.accent+'"></span><span class="upgrade-copy"><b>'+item.name+'</b><small>'+item.brand+' • FULL FACE</small></span><strong>'+(owned?(activeHelmet===item.id?'TAKILI':'SAHİP'):item.price.toLocaleString('tr-TR')+' ₺')+'</strong>';card.addEventListener('click',()=>{selectedHelmet=item.id;updateGarageHelmets();document.querySelector('#garage-helmet-note').textContent=item.name+' • DOWNHILL / FREERIDE';});wrap.appendChild(card);});document.querySelector('#garage-helmet-action').textContent=ownedHelmets.includes(selectedHelmet)?'KASKI TAK':helmetCatalog.find(x=>x.id===selectedHelmet).price.toLocaleString('tr-TR')+' ₺ • SATIN AL';}
 document.querySelector('#garage-upgrade-action').addEventListener('click',()=>{const item=suspensionCatalog.find(x=>x.id===selectedSuspension);if(!ownedSuspensions.includes(item.id)){if(playerCash<item.price){document.querySelector('#garage-upgrade-note').textContent='YETERLİ PARAN YOK';return;}playerCash-=item.price;ownedSuspensions.push(item.id);}activeSuspension=item.id;applySuspension(item.id);saveProfile();updateGarageSuspensions();document.querySelector('#garage-upgrade-note').textContent=item.name+' BİSİKLETE TAKILDI • '+item.travel+' MM';});
@@ -353,7 +365,7 @@ function applyHelmet(id){const item=helmetCatalog.find(x=>x.id===id)||helmetCata
 function returnToMainMenu(){
  document.querySelector('#career-screen').classList.add('hidden');
  if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
- parkMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;
+ parkMode=false;mountainMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;
  hud.classList.add('hidden');modeSelect.classList.add('hidden');dealerScreen.classList.add('hidden');document.querySelector('#garage-screen').classList.add('hidden');
  menu.style.display='block';notice.textContent='';
  bike.position.set(0,0,0);bike.rotation.set(0,0,0);bike.visible=true;
@@ -428,19 +440,23 @@ document.querySelectorAll('.menu-button').forEach((button) => {
 });
 
 const parkList = document.querySelector('#park-list');
+const mountainList = document.querySelector('#mountain-list');
 
 document.querySelectorAll('.mode-title').forEach((button) => {
   button.addEventListener('click', () => {
     document.querySelectorAll('.mode-title').forEach((item) => item.classList.remove('selected'));
     button.classList.add('selected');
     parkList.classList.toggle('hidden', button.dataset.mode !== 'parkour');
-    document.querySelector('#mode-hint').textContent = button.textContent + ' MODU SEÇİLDİ';
+    mountainList.classList.toggle('hidden', button.dataset.mode !== 'mountain');
+    document.querySelector('#mode-hint').textContent = button.dataset.mode==='mountain'?'MOUNTAIN • BİR DAĞ ROTASI SEÇ':button.textContent + ' MODU SEÇİLDİ';
   });
 });
 
+document.querySelectorAll('[data-mountain-route]').forEach(button=>button.addEventListener('click',()=>startMountainRoute(button.dataset.mountainRoute)));
 document.querySelector('#park-one').addEventListener('click', () => {
   try {
     buildBikePark();
+    mountainMode=false;
     parkMode = true;
     menuMode = false;
     showroomMode = false;
@@ -472,11 +488,20 @@ let parkMode = false;
 let parkBuilt = false;
 const parkObjects = new THREE.Group();
 const parkRamps = [];
+let mountainMode=false;
+let mountainBuilt=false;
+let mountainTerrain=null;
+const mountainMainPath=[[-2,28],[-1,8],[3,-12],[1,-34],[5,-56],[2,-78],[-3,-100],[-5,-124],[-1,-148],[4,-172],[2,-196],[0,-224],[-4,-252]];
+const mountainBranches=[
+ {name:'TECHNİK 1',points:[[2,-72],[12,-78],[23,-91],[29,-108]],difficulty:'ZOR'},
+ {name:'TECHNİK 2',points:[[-3,-139],[-14,-145],[-25,-160],[-31,-180]],difficulty:'ÇOK ZOR'},
+ {name:'CHARLIE BIKE PARK',points:[[3,-202],[14,-207],[27,-220],[34,-239]],difficulty:'PRO'},
+];
 scene.add(parkObjects);
 
 function addParkBox(x,y,z,sx,sy,sz,color,materialOptions={}) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:0.94,...materialOptions}));
-  mesh.position.set(x,y,z); parkObjects.add(mesh); return mesh;
+  mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parkObjects.add(mesh);return mesh;
 }
 function addParkRamp(x,z,width,height,length) {
   // Kırmızı, yükseltilmiş metal ızgara rampa: yan kirişler, enine
@@ -618,6 +643,136 @@ function buildBikePark() {
   addParkBox(0,3,22,19,.35,.45,0x25292d);addParkBox(-9,1.8,22,.25,3.6,.25,0x25292d);addParkBox(9,1.8,22,.25,3.6,.25,0x25292d);
   addParkBox(0,2,-190,18,.35,.4,0x25292d);
 }
+
+function mountainTrailDistance(x,z){
+ const segments=[mountainMainPath,...mountainBranches.map(route=>route.points)];
+ let best=1e9;
+ for(const path of segments)for(let i=0;i<path.length-1;i++){
+  const [ax,az]=path[i],[bx,bz]=path[i+1],dx=bx-ax,dz=bz-az;
+  const t=THREE.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);
+  best=Math.min(best,Math.hypot(x-(ax+t*dx),z-(az+t*dz)));
+ }
+ return best;
+}
+function mountainHeightAt(x,z){
+ const distance=mountainTrailDistance(x,z);
+ const carve=THREE.MathUtils.smoothstep(distance,4.5,13);
+ const ridge=Math.max(0,1-Math.abs(x)/118)*(2.8+1.7*Math.sin(z*.026+1.2));
+ const noise=(Math.sin(x*.105+z*.041)*.8+Math.sin(z*.087-x*.061)*.48+Math.sin(x*.24+z*.17)*.2);
+ return (ridge+noise*1.15)*carve;
+}
+function makeNoiseMaps(){
+ const size=256,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size);
+ const normalCanvas=document.createElement('canvas');normalCanvas.width=normalCanvas.height=size;
+ const nctx=normalCanvas.getContext('2d'),normal=nctx.createImageData(size,size);
+ const aoCanvas=document.createElement('canvas');aoCanvas.width=aoCanvas.height=size;
+ const actx=aoCanvas.getContext('2d'),ao=actx.createImageData(size,size);
+ const roughCanvas=document.createElement('canvas');roughCanvas.width=roughCanvas.height=size;
+ const rctx=roughCanvas.getContext('2d'),rough= rctx.createImageData(size,size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const n=(Math.sin(x*.19+Math.sin(y*.07)*3)+Math.sin(y*.23+x*.035)+Math.sin((x+y)*.51))*.5;
+  const grain=(Math.sin(x*1.7+y*2.3)*.5+.5);
+  const v=THREE.MathUtils.clamp(104+n*20+grain*18,45,160),p=(y*size+x)*4;
+  img.data[p]=v*.94;img.data[p+1]=v*.84;img.data[p+2]=v*.68;img.data[p+3]=255;
+  const nx=Math.sin(x*.12+y*.04)*.10,ny=Math.cos(y*.11-x*.05)*.12;
+  normal.data[p]=128+nx*255;normal.data[p+1]=128+ny*255;normal.data[p+2]=250;normal.data[p+3]=255;
+  const shade=THREE.MathUtils.clamp(190+Math.sin(x*.09+y*.11)*20+Math.sin(x*.31-y*.18)*12,125,225);
+  ao.data[p]=ao.data[p+1]=ao.data[p+2]=shade;ao.data[p+3]=255;
+  const rv=THREE.MathUtils.clamp(210+Math.sin(x*.2+y*.16)*30,145,250);
+  rough.data[p]=rough.data[p+1]=rough.data[p+2]=rv;rough.data[p+3]=255;
+ }
+ ctx.putImageData(img,0,0);nctx.putImageData(normal,0,0);actx.putImageData(ao,0,0);rctx.putImageData(rough,0,0);
+ const tex=canvas=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,7);t.colorSpace=THREE.NoColorSpace;t.anisotropy=2;return t;};
+ return {map:tex(canvas),normalMap:tex(normalCanvas),aoMap:tex(aoCanvas),roughnessMap:tex(roughCanvas),displacementMap:tex(canvas)};
+}
+function addMountainTerrain(){
+ const cols=88,rows=128,width=240,depth=320,positions=[],uvs=[],colors=[],indices=[];
+ for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+  const x=-width/2+width*i/cols,z=40-depth*j/rows,y=mountainHeightAt(x,z);
+  positions.push(x,y,z);uvs.push(i/cols*5,j/rows*7);
+  const d=mountainTrailDistance(x,z),rock=THREE.MathUtils.clamp((Math.abs(x)/120)*.5+Math.sin(x*.04+z*.03)*.12,0,1);
+  const ao=THREE.MathUtils.clamp(.68+Math.min(d,24)*.009+Math.sin(x*.1+z*.08)*.04,.62,.95);
+  colors.push((.34+rock*.13)*ao,(.30+rock*.08)*ao,(.19+rock*.05)*ao);
+ }
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1,d=c+1;indices.push(a,c,b,b,c,d);}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setAttribute('uv2',new THREE.Float32BufferAttribute(uvs,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const maps=makeNoiseMaps();
+ const mat=new THREE.MeshStandardMaterial({color:0xffffff,map:maps.map,normalMap:maps.normalMap,normalScale:new THREE.Vector2(.42,.42),roughnessMap:maps.roughnessMap,aoMap:maps.aoMap,aoMapIntensity:.62,displacementMap:maps.displacementMap,displacementScale:.055,roughness:.96,vertexColors:true});
+ mountainTerrain=new THREE.Mesh(geo,mat);mountainTerrain.receiveShadow=true;parkObjects.add(mountainTerrain);
+}
+function addMountainPines(){
+ const trunkGeo=new THREE.CylinderGeometry(.13,.23,2.5,6),leafGeo1=new THREE.ConeGeometry(1.15,2.7,7),leafGeo2=new THREE.ConeGeometry(.88,2.2,7),leafGeo3=new THREE.ConeGeometry(.62,1.7,7);
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x59402b,roughness:1}),leafMat=new THREE.MeshStandardMaterial({color:0x17452b,roughness:1}),leafMat2=new THREE.MeshStandardMaterial({color:0x245b35,roughness:1});
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,190),lower=new THREE.InstancedMesh(leafGeo1,leafMat,190),middle=new THREE.InstancedMesh(leafGeo2,leafMat2,190),upper=new THREE.InstancedMesh(leafGeo3,leafMat,190),dummy=new THREE.Object3D();let count=0;
+ for(let z=28;z>-278;z-=9)for(const side of [-1,1]){
+  const x=side*(17+(Math.abs(Math.sin(z*.17))*22)+(count%4)*2.2);
+  if(mountainTrailDistance(x,z)<10)continue;
+  const scale=.78+(count%6)*.09,y=mountainHeightAt(x,z);
+  dummy.position.set(x,y+1.25*scale,z);dummy.scale.setScalar(scale);dummy.rotation.y=(count%7)*.7;dummy.updateMatrix();trunks.setMatrixAt(count,dummy.matrix);
+  for(const [mesh,offset,s] of [[lower,2.2,1],[middle,3.05,.83],[upper,3.8,.65]]){dummy.position.set(x,y+offset*scale,z);dummy.scale.setScalar(scale*s);dummy.updateMatrix();mesh.setMatrixAt(count,dummy.matrix);}
+  count++;
+ }
+ [trunks,lower,middle,upper].forEach(mesh=>{mesh.count=count;mesh.castShadow=true;mesh.receiveShadow=true;parkObjects.add(mesh);});
+ const bushGeo=new THREE.IcosahedronGeometry(.62,0),bushMat=new THREE.MeshStandardMaterial({color:0x315a32,roughness:1}),bushes=new THREE.InstancedMesh(bushGeo,bushMat,110);
+ for(let n=0;n<110;n++){const z=24-(n*2.71)%290,x=(n%2?1:-1)*(13+(n*7%31));dummy.position.set(x,mountainHeightAt(x,z)+.25,z);dummy.scale.set(.7+(n%4)*.2,.45+(n%3)*.15,.7+(n%5)*.12);dummy.rotation.set(n*.4,n*.7,0);dummy.updateMatrix();bushes.setMatrixAt(n,dummy.matrix);}
+ bushes.castShadow=true;parkObjects.add(bushes);
+}
+function addTrailSegment(a,b,width=5,color=0x79543a){
+ const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
+ const mesh=addParkBox((a[0]+b[0])/2,.035,(a[1]+b[1])/2,width,.12,len,color);
+ mesh.rotation.y=angle;return mesh;
+}
+function addTrailSign(x,z,title,arrow='→',sub='DOWNHILL ROUTE'){
+ const group=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x493322,roughness:1}),board=new THREE.MeshStandardMaterial({color:0x252b29,roughness:.9});
+ const post=new THREE.Mesh(new THREE.BoxGeometry(.16,2.7,.16),wood);post.position.y=1.35;group.add(post);
+ const panel=new THREE.Mesh(new THREE.BoxGeometry(3.5,.9,.16),board);panel.position.set(arrow==='←'?-1.05:1.05,2.25,0);group.add(panel);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=160;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#e9e1c9';ctx.font='900 42px Arial';ctx.textAlign='center';ctx.fillText(title,256,65);ctx.fillStyle='#f0bd43';ctx.font='bold 31px Arial';ctx.fillText(arrow+'  '+sub,256,119);
+ const texture=new THREE.CanvasTexture(canvas);const label=new THREE.Mesh(new THREE.PlaneGeometry(3.35,.82),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide}));
+ label.position.copy(panel.position);label.position.z=.09;group.add(label);group.position.set(x,mountainHeightAt(x,z),z);group.rotation.y=arrow==='←'?Math.PI*.18:-Math.PI*.18;parkObjects.add(group);
+}
+function addMudAndRocks(){
+ const mudMat=new THREE.MeshStandardMaterial({color:0x30271f,roughness:.28,metalness:.05});
+ for(let i=0;i<22;i++){const z=18-i*12.2,x=4*Math.sin(z*.04)+(i%3-1)*2.8;const puddle=new THREE.Mesh(new THREE.CircleGeometry(.45+(i%4)*.18,12),mudMat);puddle.rotation.x=-Math.PI/2;puddle.scale.set(1.5,.65,1);puddle.position.set(x+(i%2?1.2:-1.1),.105,z-2);parkObjects.add(puddle);}
+ const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x62645e,roughness:1}),rocks=new THREE.InstancedMesh(rockGeo,rockMat,125),dummy=new THREE.Object3D();
+ for(let i=0;i<125;i++){const z=25-(i*2.31)%300,x=(i%2?1:-1)*(10+(i*11%48));const sc=.35+(i%5)*.22;dummy.position.set(x,mountainHeightAt(x,z)+sc*.45,z);dummy.scale.set(sc*1.4,sc*.8,sc);dummy.rotation.set(i*.2,i*.8,i*.31);dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);}
+ rocks.castShadow=true;rocks.receiveShadow=true;parkObjects.add(rocks);
+ const logMat=new THREE.MeshStandardMaterial({color:0x533b27,roughness:1});
+ for(let i=0;i<13;i++){const z=10-i*21,x=(i%2?1:-1)*(12+(i%4)*4),y=mountainHeightAt(x,z);bar(parkObjects,[x-1,y+.2,z],[x+1,y+.2,z+.35],.19,logMat,7);}
+}
+function buildMountainMap(){
+ if(mountainBuilt)return;
+ mountainBuilt=true;parkObjects.clear();parkRamps.length=0;
+ scene.background=new THREE.Color(0x9bb9c2);ground.material.color.set(0x354b38);
+ addMountainTerrain();addMountainPines();addMudAndRocks();
+ for(let i=0;i<mountainMainPath.length-1;i++)addTrailSegment(mountainMainPath[i],mountainMainPath[i+1],5.8,0x79553a);
+ for(const route of mountainBranches){for(let i=0;i<route.points.length-1;i++)addTrailSegment(route.points[i],route.points[i+1],route.name==='TECHNİK 2'?5.1:6.2,0x785039);}
+ addTrailSign(-8,22,'ÇAMLIK','→','BAŞLANGIÇ');
+ addTrailSign(13,-69,'TECHNİK 1','→','ZOR PARKUR');
+ addTrailSign(-15,-137,'TECHNİK 2','←','ÇOK ZOR');
+ addTrailSign(15,-200,'CHARLIE BIKE PARK','→','PRO LINE');
+ // Üç ayrı bölümün kendi atlayış ve teknik engelleri.
+ [[24,-93,8,1.8,10],[27,-108,9,2.7,12],[22,-119,8,1.6,9]].forEach(v=>addParkRamp(...v));
+ [[-24,-158,7,2.4,10],[-29,-174,8,3.8,13],[-24,-190,7,2.7,10],[-18,-202,8,4.2,14]].forEach(v=>addParkRamp(...v));
+ [[29,-220,9,2.8,11],[34,-234,10,4.4,15],[29,-250,9,3.2,12],[35,-266,11,5.2,17]].forEach(v=>addParkRamp(...v));
+ addBerm(9,-88,7,.5);addBerm(-17,-157,8,-.45);addBerm(22,-225,8,.4);
+ for(let i=0;i<10;i++){const x=i%2?1:-1,z=18-i*27;const fence=addParkBox(x*12,.75,z,.12,1.5,8,0x5c4934);fence.rotation.y=.08;}
+ addTrailSign(0,31,'ÇAMLIK','↓','DAĞ İNİŞİ');
+}
+function startMountainRoute(route='main'){
+ buildMountainMap();mountainMode=true;parkMode=true;menuMode=false;showroomMode=false;
+ modeSelect.classList.add('hidden');menu.style.display='none';hud.classList.remove('hidden');
+ const starts={main:[0,25],tech1:[14,-72],tech2:[-15,-140],charlie:[16,-202]};
+ const [x,z]=starts[route]||starts.main;
+ bike.position.set(x,mountainHeightAt(x,z),z);bike.rotation.set(0,0,0);rider.visible=true;bike.visible=true;downhillBike.visible=false;
+ speed=0;steer=0;verticalVelocity=0;jumpHeight=0;travelled=0;forkCompression=0;forkVelocity=0;rearBodyCompression=0;rearBodyVelocity=0;
+ rewardedHundredMeters=0;airtimeSeconds=0;currentJumpRotation=0;wasAirborne=false;airRotation=0;cameraYaw=.54;cameraPitch=.28;firstPersonCamera=false;
+ camera.position.set(x+4.5,5,z+10);camera.lookAt(x,1,z-5);
+ document.querySelector('#status').textContent='ÇAMLIK • '+(route==='main'?'ANA DAĞ İNİŞİ':route==='tech1'?'TECHNİK 1 • ZOR':route==='tech2'?'TECHNİK 2 • ÇOK ZOR':'CHARLIE BIKE PARK • PRO');
+ if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();
+}
+
 const keys = Object.create(null);
 let firstPersonCamera = false;
 let jumpQueued = false;
@@ -660,7 +815,7 @@ renderer.domElement.addEventListener('click',()=>{if(parkMode && document.pointe
 document.addEventListener('mousemove', (event) => {
   if (!parkMode || document.pointerLockElement !== renderer.domElement) return;
   cameraYaw -= event.movementX * 0.0025;
-  cameraPitch = THREE.MathUtils.clamp(cameraPitch - event.movementY * 0.002, -0.12, 0.85);
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + event.movementY * 0.002, -0.12, 0.85);
 });
 let speed = 0;
 let steer = 0;
@@ -732,7 +887,7 @@ function animate(now) {
 
   // Park collision: keep the bike on the dirt lane and resolve ramp contact
   // against the same profile used to build the visible mesh.
-  if (parkMode) {
+  if (parkMode && !mountainMode) {
     const laneCenter = THREE.MathUtils.clamp((bike.position.z + 80) / -80, 0, 1);
     const laneX = laneCenter < .25 ? 0 : laneCenter < .5 ? 2 : laneCenter < .75 ? 1 : -1;
     bike.position.x = THREE.MathUtils.clamp(bike.position.x, laneX - 7.1, laneX + 7.1);
@@ -783,7 +938,7 @@ function animate(now) {
   wasAirborne = airborne;
   previousVerticalVelocity = verticalVelocity;
   const ridingBump = !airborne && parkMode
-    ? (Math.abs(Math.sin(travelled * 1.35)) * speed / 22) * 0.035
+    ? (Math.abs(Math.sin(travelled * 1.35)) * speed / 22) * (mountainMode?.075:.035)
     : 0;
   const forkTarget = THREE.MathUtils.clamp(impact + ridingBump, 0, forkTravel);
   const forkForce = (forkTarget - forkCompression) * forkSpring - forkVelocity * forkDamping;
@@ -791,6 +946,7 @@ function animate(now) {
   forkCompression = THREE.MathUtils.clamp(forkCompression + forkVelocity * dt, 0, forkTravel);
   forkStanchions.position.y = -forkCompression;
   forkLowerLegs.position.y = 0;
+  if(rideShockVisual){rideShockVisual.scale.y=1-Math.min(.28,rearBodyCompression*1.8);rideShockVisual.position.y=-rearBodyCompression*.35;}
 
   // Arka amortisör bulunmayan hardtail gövdede sele/karakter hafifçe esner.
   const bodyTarget = THREE.MathUtils.clamp(impact * 0.48 + ridingBump * 0.45, 0, 0.12);
@@ -799,7 +955,7 @@ function animate(now) {
   rearBodyCompression = THREE.MathUtils.clamp(rearBodyCompression + rearBodyVelocity * dt, 0, 0.12);
   rider.position.y = -rearBodyCompression;
   torso.rotation.x = -0.55 + rearBodyCompression * 1.6;
-  bike.position.y = jumpHeight;
+  bike.position.y = jumpHeight + (mountainMode?mountainHeightAt(bike.position.x,bike.position.z):0);
 
   // Tekerleklerin dönme ekseni kendi yerel Z eksenidir; ön mafsal yönünü korur.
   // Tekerin dönüşü, teker düzlemi 90 derece çevrildikten sonra
