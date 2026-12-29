@@ -924,7 +924,15 @@ renderer.domElement.addEventListener('click',()=>{if(parkMode && document.pointe
 document.addEventListener('mousemove', (event) => {
   if (!parkMode || document.pointerLockElement !== renderer.domElement) return;
   cameraYaw -= event.movementX * 0.0025;
-  cameraPitch = THREE.MathUtils.clamp(cameraPitch + event.movementY * 0.002, -0.12, 0.85);
+  // İç kamerada bakış açısı doğrudan hedef yönünü belirler:
+  // fare yukarı = yukarı bak, fare aşağı = aşağı bak.
+  // Dış kamerada ise kamera bisikletin çevresinde yükselip alçalır;
+  // bu nedenle onun mevcut dikey kontrol yönü ayrı tutulur.
+  if (firstPersonCamera) {
+    cameraPitch = THREE.MathUtils.clamp(cameraPitch - event.movementY * 0.002, -0.62, 0.82);
+  } else {
+    cameraPitch = THREE.MathUtils.clamp(cameraPitch + event.movementY * 0.002, -0.12, 0.85);
+  }
 });
 let speed = 0;
 let steer = 0;
