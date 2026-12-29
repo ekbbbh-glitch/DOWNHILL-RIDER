@@ -963,19 +963,19 @@ function buildStreetMap(){
  }
 
  // 90 basamakli uzun, kalin ve belirgin egimli merdiven.
- const longStairStart=-151,longStepCount=90,longStepDepth=.82;
+ const longStairStart=-151,longStepCount=90,longStepDepth=.82,longStairLift=.10;
  const stairMatA=new THREE.MeshStandardMaterial({color:0x777b79,roughness:.96});
  const stairMatB=new THREE.MeshStandardMaterial({color:0x5f6462,roughness:.96});
  const railMat=new THREE.MeshStandardMaterial({color:0x343b3d,metalness:.62,roughness:.55});
  const longStairSteps=[];
  for(let i=0;i<longStepCount;i++){
   const z=longStairStart-i*longStepDepth;
-  // Basamaklar yükselti eklemeden yolun tam eğimini ve yüksekliğini takip eder.
+  // Merdiven kaldırım kotunun çok az üzerinde; bisikletin sürüş yüksekliği de aynı miktarda yükseltilir.
   const step=new THREE.Mesh(new THREE.BoxGeometry(8.2,.20,longStepDepth*.99),i%2?stairMatA:stairMatB);
-  step.position.set(0,streetHeightAt(z)-.10,z);
+  step.position.set(0,streetHeightAt(z)+longStairLift-.10,z);
   step.rotation.x=-Math.atan(.45);
   step.receiveShadow=true;step.castShadow=false;parkObjects.add(step);
-  longStairSteps.push({z,rise:0});
+  longStairSteps.push({z,rise:longStairLift});
  }
  streetStairSets.push({startZ:longStairStart,steps:longStairSteps});
  for(const x of [-4.35,4.35]){
@@ -992,6 +992,52 @@ function buildStreetMap(){
   rail.position.set(x,streetHeightAt(railCenterZ)+1.12,railCenterZ);
   rail.rotation.x=-Math.atan(.45);parkObjects.add(rail);
  }
+
+ // Merdivenlerden sonra parke yolunun soluna tamamen ahşap, sürülebilir rampa.
+ const woodRamp={x:-1.48,z:-230,width:2.05,length:16,height:1.65,launched:false,streetLaunch:true};
+ woodRamp.profile=(t)=>{
+  if(t<.78){const u=t/.78;return woodRamp.height*(u*u*(3-2*u));}
+  const u=(t-.78)/.22;return woodRamp.height*(1-u*u*(3-2*u));
+ };
+ const woodDark=new THREE.MeshStandardMaterial({color:0x56351f,roughness:.94});
+ const woodTop=new THREE.MeshStandardMaterial({color:0x9a693c,roughness:.9});
+ const woodEdge=new THREE.MeshStandardMaterial({color:0x704727,roughness:.95});
+ // İki kalın yan kiriş rampanın tüm eğrisini izler.
+ for(const side of [-1,1]){
+  const pts=[];
+  for(let i=0;i<=16;i++){const t=i/16,z=woodRamp.z-t*woodRamp.length;pts.push(new THREE.Vector3(woodRamp.x+side*(woodRamp.width*.5-.08),streetHeightAt(z)+woodRamp.profile(t),z));}
+  for(let i=0;i<pts.length-1;i++)bar(parkObjects,pts[i].toArray(),pts[i+1].toArray(),.13,woodDark,7);
+ }
+ // Ahşap enine döşemeler; aralarında küçük boşluklar bırakılır.
+ for(let i=0;i<=28;i++){
+  const t=i/28,z=woodRamp.z-t*woodRamp.length,y=streetHeightAt(z)+woodRamp.profile(t);
+  const plank=new THREE.Mesh(new THREE.BoxGeometry(woodRamp.width,.13,.48),woodTop);
+  plank.position.set(woodRamp.x,y,z);plank.rotation.x=-Math.atan(.45);plank.castShadow=false;plank.receiveShadow=true;parkObjects.add(plank);
+ }
+ for(const t of [.18,.4,.62,.84]){
+  const z=woodRamp.z-t*woodRamp.length,y=streetHeightAt(z)+woodRamp.profile(t);
+  for(const side of [-1,1]){
+   const x=woodRamp.x+side*(woodRamp.width*.5-.12);
+   const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,Math.max(.12,woodRamp.profile(t)),.18),woodDark);
+   leg.position.set(x,streetHeightAt(z)+woodRamp.profile(t)*.5,z);parkObjects.add(leg);
+   const brace=new THREE.Mesh(new THREE.BoxGeometry(.10,.10,2.2),woodEdge);
+   brace.position.set(x,streetHeightAt(z)+woodRamp.profile(t)*.5,z-.5);brace.rotation.x=-.18;parkObjects.add(brace);
+  }
+ }
+ parkRamps.push(woodRamp);
+
+ // Ahşap rampanın biraz aşağısına 10 basamaklı kısa ahşap merdiven.
+ const smallStairStart=-251,smallStepCount=10,smallStepDepth=.88,smallStepLift=.10;
+ const smallStairMat=new THREE.MeshStandardMaterial({color:0x80603f,roughness:.96});
+ const smallStairSteps=[];
+ for(let i=0;i<smallStepCount;i++){
+  const z=smallStairStart-i*smallStepDepth;
+  const step=new THREE.Mesh(new THREE.BoxGeometry(3.1,.22,smallStepDepth*.98),smallStairMat);
+  step.position.set(-1.48,streetHeightAt(z)+smallStepLift-.11,z);
+  step.rotation.x=-Math.atan(.45);step.receiveShadow=true;parkObjects.add(step);
+  smallStairSteps.push({z,rise:smallStepLift});
+ }
+ streetStairSets.push({startZ:smallStairStart,steps:smallStairSteps});
 
  // Yolun iki yaninda tamamen bos drenaj arkları.
  const drainBedMat=new THREE.MeshStandardMaterial({color:0x454b4b,roughness:1});
@@ -1073,6 +1119,7 @@ const speedText = document.querySelector('#speed');
 const statusText = document.querySelector('#status');
 let cameraYaw = 0.54;
 let airRotation=0;
+let airWhipAmount=0;
 let bikeLean=0;
 let wheelSteer=0;
 let cameraPitch = 0.28;
@@ -1183,12 +1230,17 @@ function animate(now) {
   if(jumpHeight===0&&verticalVelocity<0)verticalVelocity=0;
   rampLaunchCooldown = Math.max(0, rampLaunchCooldown - dt);
   if(jumpHeight>.15){
-    const flipInput=(keys.KeyQ?1:0)-(keys.KeyE?1:0);
-    if(flipInput!==0) airRotation+=flipInput*dt*4.2;
-    // Takla açısını doğrudan uygula; bırakınca havada mevcut açıyı korur.
+    // E havada takla kontrolü; Q ise bisikletin arka tarafını yana savuran whip hareketi.
+    if(keys.KeyE)airRotation-=dt*4.2;
     bike.rotation.x=airRotation;
+    bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,keys.KeyQ?.72:0,9,dt);
     bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,keys.KeyA ? -.48 : keys.KeyD ? .48 : bikeLean,5,dt);
-  }else{airRotation=0;const roadPitch=streetMode?-Math.atan(.45):0;bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,roadPitch,7,dt);}
+    if(keys.KeyQ)airWhipAmount=Math.max(airWhipAmount,Math.abs(bike.rotation.y));
+  }else{
+    airRotation=0;airWhipAmount=0;
+    bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,0,10,dt);
+    const roadPitch=streetMode?-Math.atan(.45):0;bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,roadPitch,7,dt);
+  }
 
   // Park collision: keep the bike on the dirt lane and resolve ramp contact
   // against the same profile used to build the visible mesh.
@@ -1214,7 +1266,7 @@ function animate(now) {
       // Yalnızca tekerlekler rampaya temas ederken kalkış yap.
       // Havada başka rampanın hacmine girilmesi yeni bir zıplama başlatamaz.
       const groundedOnThisRamp = verticalVelocity <= 0 && jumpHeight <= surface + .10;
-      if (!streetMode && t >= .72 && t <= .88 && speed > 5 && groundedOnThisRamp &&
+      if ((!streetMode || ramp.streetLaunch) && t >= .72 && t <= .88 && speed > 5 && groundedOnThisRamp &&
           !ramp.launched && rampLaunchCooldown <= 0) {
         ramp.launched = true;
         rampLaunchCooldown = .9;
@@ -1236,7 +1288,7 @@ function animate(now) {
   if(airborne){airtimeSeconds+=dt;currentJumpRotation=Math.max(currentJumpRotation,Math.abs(airRotation));}
   if(wasAirborne&&!airborne){
     impact=Math.min(1.25,Math.abs(previousVerticalVelocity)*.075);careerStats.jumps++;
-    if(currentJumpRotation>=Math.PI*1.7){careerStats.tricks++;addCash(500,'takla tamamlandı');}
+    if(currentJumpRotation>=Math.PI*1.7||airWhipAmount>=.45){careerStats.tricks++;addCash(500,airWhipAmount>=.45?'whip tamamlandı':'takla tamamlandı');}
     if(airtimeSeconds>=1.15)addCash(300,'uzun atlayış');
     if(impact<.55&&airtimeSeconds>.35)addCash(250,'temiz iniş');
     saveProfile();airtimeSeconds=0;currentJumpRotation=0;
