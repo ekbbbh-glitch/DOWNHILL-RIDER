@@ -978,6 +978,7 @@ addEventListener('keydown', (event) => {
 });
 addEventListener('keyup', (event) => { keys[event.code] = false; });
 
+const speedText = document.querySelector('#speed');
 const statusText = document.querySelector('#status');
 let cameraYaw = 0.54;
 let airRotation=0;
@@ -1217,6 +1218,7 @@ function animate(now) {
     camera.lookAt(target);
   }
 
+  speedText.textContent = String(Math.round(speed * 3.6));
   statusText.textContent = speed > 0.5 ? 'Sürüş başladı' : 'Sürmek için W tuşuna bas';
   renderer.render(scene, camera);
 }
