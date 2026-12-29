@@ -365,7 +365,7 @@ function applyHelmet(id){const item=helmetCatalog.find(x=>x.id===id)||helmetCata
 function returnToMainMenu(){
  document.querySelector('#career-screen').classList.add('hidden');
  if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
- parkMode=false;mountainMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;ground.visible=true;
+ parkMode=false;mountainMode=false;streetMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;ground.visible=true;
  hud.classList.add('hidden');modeSelect.classList.add('hidden');dealerScreen.classList.add('hidden');document.querySelector('#garage-screen').classList.add('hidden');
  menu.style.display='block';notice.textContent='';
  bike.position.set(0,0,0);bike.rotation.set(0,0,0);bike.visible=true;
@@ -441,6 +441,7 @@ document.querySelectorAll('.menu-button').forEach((button) => {
 
 const parkList = document.querySelector('#park-list');
 const mountainList = document.querySelector('#mountain-list');
+const streetList = document.querySelector('#street-list');
 
 document.querySelectorAll('.mode-title').forEach((button) => {
   button.addEventListener('click', () => {
@@ -448,11 +449,13 @@ document.querySelectorAll('.mode-title').forEach((button) => {
     button.classList.add('selected');
     parkList.classList.toggle('hidden', button.dataset.mode !== 'parkour');
     mountainList.classList.toggle('hidden', button.dataset.mode !== 'mountain');
+    streetList.classList.toggle('hidden', button.dataset.mode !== 'street');
     document.querySelector('#mode-hint').textContent = button.dataset.mode==='mountain'?'MOUNTAIN • BİR DAĞ ROTASI SEÇ':button.textContent + ' MODU SEÇİLDİ';
   });
 });
 
 document.querySelectorAll('[data-mountain-route]').forEach(button=>button.addEventListener('click',()=>startMountainRoute(button.dataset.mountainRoute)));
+document.querySelectorAll('[data-street-route]').forEach(button=>button.addEventListener('click',()=>startStreetRoute(button.dataset.streetRoute)));
 document.querySelector('#park-one').addEventListener('click', () => {
   try {
     buildBikePark();
@@ -850,6 +853,118 @@ function addMudAndRocks(){
  const logMat=new THREE.MeshStandardMaterial({color:0x533b27,roughness:1});
  for(let i=0;i<13;i++){const z=10-i*21,x=(i%2?1:-1)*(12+(i%4)*4),y=mountainHeightAt(x,z);bar(parkObjects,[x-1,y+.2,z],[x+1,y+.2,z+.35],.19,logMat,7);}
 }
+
+let streetMode=false;
+let streetBuilt=false;
+const streetRoutes=[
+ {id:'roman',name:'VIA ROMANA',start:[-30,34],points:[[-30,34],[-30,12],[-27,-18],[-29,-48],[-25,-78],[-28,-112],[-22,-145],[-19,-180],[-23,-215],[-17,-250],[-13,-286],[-17,-322],[-10,-358],[-7,-394],[-12,-430],[-5,-466],[0,-502],[5,-540],[12,-578],[17,-620]]},
+ {id:'scala',name:'SCALA VETUS',start:[0,34],points:[[0,34],[0,8],[3,-22],[1,-52],[5,-82],[2,-112],[7,-142],[4,-172],[10,-202],[7,-232],[13,-262],[10,-292],[15,-322],[12,-352],[18,-382],[15,-412],[21,-442],[18,-472],[24,-502],[22,-532],[27,-562],[25,-592],[30,-622]]},
+ {id:'aqueduct',name:'AQUAEDUCT DROP',start:[30,34],points:[[30,34],[31,7],[35,-22],[32,-52],[37,-82],[34,-112],[40,-142],[37,-172],[43,-202],[40,-232],[46,-262],[43,-292],[49,-322],[46,-352],[52,-382],[49,-412],[55,-442],[52,-472],[58,-502],[55,-532],[61,-562],[58,-592],[64,-622]]}
+];
+function streetHeightAt(z){return Math.max(0,22-(34-z)*.035);}
+function streetPointAt(points,z){
+ for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1];if(z<=a[1]&&z>=b[1]){const t=(a[1]-z)/(a[1]-b[1]);return [THREE.MathUtils.lerp(a[0],b[0],t),z];}}
+ return points[points.length-1];
+}
+function addStreetHouse(x,z,side,variant=0){
+ const y=streetHeightAt(z),g=new THREE.Group();g.position.set(x,y,z);
+ const stone=new THREE.MeshStandardMaterial({color:[0x897b68,0x9b8b75,0x756b5d,0xa3947e][variant%4],roughness:.96});
+ const darkStone=new THREE.MeshStandardMaterial({color:0x51483d,roughness:1});
+ const wood=new THREE.MeshStandardMaterial({color:0x38271d,roughness:.9});
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(3.8,5.8,5.4),stone);wall.position.y=2.9;wall.castShadow=true;wall.receiveShadow=true;g.add(wall);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(3.05,1.55,4),darkStone);roof.rotation.y=Math.PI/4;roof.position.set(0,6.55,0);roof.scale.z=1.25;roof.castShadow=true;g.add(roof);
+ for(const wx of [-1.05,1.05]){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(.62,1.05,.09),wood);win.position.set(wx,3.75,-2.76);g.add(win);
+  const sill=new THREE.Mesh(new THREE.BoxGeometry(.88,.13,.2),darkStone);sill.position.set(wx,3.16,-2.8);g.add(sill);
+ }
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.82,1.8,.12),wood);door.position.set(0,.95,-2.78);g.add(door);
+ const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.08,.22,.2),darkStone);lintel.position.set(0,1.95,-2.8);g.add(lintel);
+ // Taş köşe blokları ve ahşap balkon kirişleri eski kasaba siluetini güçlendirir.
+ for(const bx of [-1.82,1.82])for(let by=.45;by<5.7;by+=1.05){const block=new THREE.Mesh(new THREE.BoxGeometry(.18,.42,.18),darkStone);block.position.set(bx,by,-2.75);g.add(block);}
+ parkObjects.add(g);
+ addRideCollider(x,z,2.0,'roman-house');
+ // Evlerin arkasında farklı yükseklikte ikinci taş kütle: sokak duvarı/komşu yapı.
+ if(variant%2===0){const wing=new THREE.Mesh(new THREE.BoxGeometry(2.2,4.8,4.2),stone);wing.position.set(side*2.7,2.4,1.1);wing.castShadow=true;wing.receiveShadow=true;g.add(wing);}
+}
+function addStreetRoad(points){
+ const roadMat=new THREE.MeshStandardMaterial({color:0x817969,roughness:.96});
+ const seamMat=new THREE.MeshStandardMaterial({color:0x554e43,roughness:1});
+ for(let i=0;i<points.length-1;i++){
+  const a=points[i],b=points[i+1],ya=streetHeightAt(a[1]),yb=streetHeightAt(b[1]);
+  const start=new THREE.Vector3(a[0],ya,a[1]),end=new THREE.Vector3(b[0],yb,b[1]),dir=end.clone().sub(start),len=dir.length();
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(2.55,.22,len+.35),roadMat);slab.position.copy(start).add(end).multiplyScalar(.5);slab.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir.normalize());slab.receiveShadow=true;slab.castShadow=true;parkObjects.add(slab);
+  for(const side of [-1,1]){
+   const curb=new THREE.Mesh(new THREE.BoxGeometry(.22,.28,len+.25),seamMat);curb.position.copy(slab.position);curb.position.x+=side*1.38;curb.quaternion.copy(slab.quaternion);parkObjects.add(curb);
+  }
+ }
+ // Kaldırım taşları ve duvar lambaları, her iki tarafta tekrarlı ama düşük maliyetli.
+ for(let i=0;i<points.length-1;i+=2){
+  const p=points[i],next=points[i+1],dx=next[0]-p[0],dz=next[1]-p[1],len=Math.hypot(dx,dz)||1,nx=dz/len,nz=-dx/len;
+  for(const side of [-1,1]){
+   const curb=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,2.2),seamMat);curb.position.set(p[0]+nx*side*1.75,streetHeightAt(p[1])+.1,p[1]+nz*side*1.75);curb.rotation.y=Math.atan2(dx,dz);parkObjects.add(curb);
+  }
+ }
+}
+function addStreetStairs(x,z,width=2.45,count=7,drop=.16){
+ const stone=new THREE.MeshStandardMaterial({color:0x8a806f,roughness:1}),edge=new THREE.MeshStandardMaterial({color:0x514b42,roughness:1});
+ for(let i=0;i<count;i++){
+  const step=new THREE.Mesh(new THREE.BoxGeometry(width,.18,.62),stone);step.position.set(x,streetHeightAt(z-i*.62)-i*drop*.08,z-i*.62);step.receiveShadow=true;step.castShadow=true;parkObjects.add(step);
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(width,.08,.12),edge);nose.position.set(x,step.position.y+.1,z-i*.62-.25);parkObjects.add(nose);
+ }
+}
+function addStreetJump(x,z,width=2.5,height=2.8,length=8){
+ const mat=new THREE.MeshStandardMaterial({color:0x6f6250,roughness:.9});
+ const geo=new THREE.BufferGeometry();
+ const y=streetHeightAt(z),verts=[x-width/2,y,z,x+width/2,y,z,x-width/2,y+height,z-length,x+width/2,y+height,z-length,x-width/2,y-.12,z-length,x+width/2,y-.12,z-length];
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex([0,2,1,1,2,3,2,4,3,3,4,5]);geo.computeVertexNormals();
+ const ramp=new THREE.Mesh(geo,mat);ramp.material.side=THREE.DoubleSide;ramp.castShadow=true;ramp.receiveShadow=true;parkObjects.add(ramp);
+ for(const side of [-1,1]){const rail=bar(parkObjects,[x+side*width*.48,y+.12,z],[x+side*width*.48,y+height,z-length],.11,new THREE.MeshStandardMaterial({color:0x4b4237,roughness:.8}),7);rail.castShadow=true;}
+}
+function buildStreetMap(){
+ if(streetBuilt)return;
+ streetBuilt=true;parkBuilt=false;mountainBuilt=false;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
+ ground.visible=true;ground.material.color.set(0x62594b);ground.material.roughness=1;scene.background=new THREE.Color(0x9aabb0);
+ const routes=streetRoutes;
+ for(let r=0;r<routes.length;r++){
+  const route=routes[r];addStreetRoad(route.points);
+  for(let i=1;i<route.points.length-1;i+=2){
+   const p=route.points[i],n=route.points[i+1],dx=n[0]-p[0],dz=n[1]-p[1],len=Math.hypot(dx,dz)||1,nx=dz/len,nz=-dx/len;
+   for(const side of [-1,1])addStreetHouse(p[0]+nx*side*4.1,p[1]+nz*side*4.1,side,(i+r)%4);
+  }
+  // Her rotanın kendine ait merdiven, dik rampa ve uzun uçuş bölümleri.
+  const base=route.points[Math.floor(route.points.length*.32)];
+  addStreetStairs(base[0],base[1],2.45,8,.18);
+  const jump=route.points[Math.floor(route.points.length*.58)];
+  addStreetJump(jump[0],jump[1],2.6,3.1+r*.65,9+r*1.5);
+  const big=route.points[Math.floor(route.points.length*.82)];
+  addStreetJump(big[0],big[1],2.7,4.2+r*.8,12+r*2);
+  // Sokak isim levhası.
+  const sign=new THREE.Group(),board=new THREE.Mesh(new THREE.BoxGeometry(2.7,.62,.12),new THREE.MeshStandardMaterial({color:0x34372f,roughness:.8}));
+  board.position.y=3.4;sign.add(board);
+  const c=document.createElement('canvas');c.width=512;c.height=128;const cx=c.getContext('2d');cx.fillStyle='#eee3c9';cx.font='bold 42px Georgia';cx.textAlign='center';cx.fillText(route.name,256,80);
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.58),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));label.position.set(0,3.4,.07);sign.add(label);sign.position.set(route.start[0]+(r===0?-2.3:r===1?2.3:0),streetHeightAt(24),24);parkObjects.add(sign);
+ }
+ // Uzakta antik kemerler ve sur silueti; yolun dar koridor hissini korur.
+ const archMat=new THREE.MeshStandardMaterial({color:0x776b59,roughness:1});
+ for(let i=0;i<7;i++){
+  const z=-75-i*78;
+  for(const side of [-1,1]){
+   const x=side*77,post=new THREE.Mesh(new THREE.BoxGeometry(3,13,3),archMat);post.position.set(x,6.5,z);parkObjects.add(post);
+  }
+ }
+}
+function startStreetRoute(id='roman'){
+ buildStreetMap();streetMode=true;mountainMode=false;parkMode=true;menuMode=false;showroomMode=false;
+ modeSelect.classList.add('hidden');menu.style.display='none';hud.classList.remove('hidden');
+ const route=streetRoutes.find(r=>r.id===id)||streetRoutes[0], [x,z]=route.start;
+ bike.position.set(x,streetHeightAt(z),z);bike.rotation.set(0,0,0);rider.visible=true;bike.visible=true;downhillBike.visible=false;
+ speed=0;steer=0;verticalVelocity=0;jumpHeight=0;travelled=0;forkCompression=0;forkVelocity=0;rearBodyCompression=0;rearBodyVelocity=0;
+ rewardedHundredMeters=0;airtimeSeconds=0;currentJumpRotation=0;wasAirborne=false;airRotation=0;cameraYaw=.54;cameraPitch=.28;firstPersonCamera=false;
+ camera.position.set(x+4.5,streetHeightAt(z)+5,z+10);camera.lookAt(x,streetHeightAt(z)+1,z-5);
+ document.querySelector('#status').textContent='ROMA ANTİK KASABA • '+route.name+' • DAR SOKAK İNİŞİ';
+ if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();
+}
+
 function buildMountainMap(){
  if(mountainBuilt)return;
  mountainBuilt=true;parkBuilt=false;ground.visible=true;ground.material.color.set(0x365b35);ground.material.roughness=1;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
@@ -952,7 +1067,8 @@ function animate(now) {
   const left = keys.KeyA || keys.ArrowLeft;
   const right = keys.KeyD || keys.ArrowRight;
 
-  if (forward) speed += 13 * dt;
+  if (forward) speed += (streetMode?15:13) * dt;
+  if(streetMode && !brake && speed>0) speed += 2.1*dt;
   else speed -= 2.8 * dt;
   if (brake) speed -= 20 * dt;
   speed = THREE.MathUtils.clamp(speed, 0, 22);
@@ -1015,7 +1131,7 @@ function animate(now) {
 
   // Park collision: keep the bike on the dirt lane and resolve ramp contact
   // against the same profile used to build the visible mesh.
-  if (parkMode && !mountainMode) {
+  if (parkMode && !mountainMode && !streetMode) {
     const laneCenter = THREE.MathUtils.clamp((bike.position.z + 80) / -80, 0, 1);
     const laneX = laneCenter < .25 ? 0 : laneCenter < .5 ? 2 : laneCenter < .75 ? 1 : -1;
     bike.position.x = THREE.MathUtils.clamp(bike.position.x, laneX - 7.1, laneX + 7.1);
@@ -1086,7 +1202,7 @@ function animate(now) {
   rearBodyCompression = THREE.MathUtils.clamp(rearBodyCompression + rearBodyVelocity * dt, 0, 0.12);
   rider.position.y = -rearBodyCompression;
   torso.rotation.x = -0.55 + rearBodyCompression * 1.6;
-  bike.position.y = jumpHeight + (mountainMode?mountainHeightAt(bike.position.x,bike.position.z):0);
+  bike.position.y = jumpHeight + (mountainMode?mountainHeightAt(bike.position.x,bike.position.z):streetMode?streetHeightAt(bike.position.z):0);
 
   // Tekerleklerin dönme ekseni kendi yerel Z eksenidir; ön mafsal yönünü korur.
   // Tekerin dönüşü, teker düzlemi 90 derece çevrildikten sonra
