@@ -449,7 +449,8 @@ document.querySelectorAll('.mode-title').forEach((button) => {
     button.classList.add('selected');
     parkList.classList.toggle('hidden', button.dataset.mode !== 'parkour');
     mountainList.classList.toggle('hidden', button.dataset.mode !== 'mountain');
-    document.querySelector('#mode-hint').textContent = button.dataset.mode==='mountain'?'MOUNTAIN • BİR DAĞ ROTASI SEÇ':button.textContent + ' MODU SEÇİLDİ';
+    streetList.classList.toggle('hidden', button.dataset.mode !== 'street');
+    document.querySelector('#mode-hint').textContent = button.dataset.mode==='mountain'?'MOUNTAIN • BİR DAĞ ROTASI SEÇ':button.dataset.mode==='street'?'STREET • URBAN FREERIDE HARİTASINI SEÇ':button.textContent + ' MODU SEÇİLDİ';
   });
 });
 
