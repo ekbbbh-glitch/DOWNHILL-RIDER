@@ -877,7 +877,7 @@ function buildStreetMap(){
    const x=-2.72+col*.78+((row%2)*.39);
    if(x>2.95)continue;
    dummy.position.set(x,streetHeightAt(z)+.015,z);
-   dummy.rotation.set(-Math.atan(.02),0,((row+col)%3-1)*.012);
+   dummy.rotation.set(-Math.atan(.45),0,((row+col)%3-1)*.012);
    const shade=.82+((row*17+col*11)%19)/100;
    dummy.scale.set(1,1,1);dummy.updateMatrix();stones.setMatrixAt(index,dummy.matrix);
    stones.setColorAt(index,new THREE.Color().setRGB(shade,shade*.99,shade*.95));index++;
@@ -888,9 +888,9 @@ function buildStreetMap(){
  const edgeDark=new THREE.MeshStandardMaterial({color:0x4c514f,roughness:1});
  for(const side of [-1,1]){
   const curb=new THREE.Mesh(new THREE.BoxGeometry(.22,.32,650),edgeMat);
-  curb.position.set(side*3.2,streetHeightAt(-305)+.04,-305);curb.rotation.x=-Math.atan(.02);curb.receiveShadow=true;parkObjects.add(curb);
+  curb.position.set(side*3.2,streetHeightAt(-305)+.04,-305);curb.rotation.x=-Math.atan(.45);curb.receiveShadow=true;parkObjects.add(curb);
   const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,650),edgeDark);
-  shoulder.position.set(side*4.05,streetHeightAt(-305)-.08,-305);shoulder.rotation.x=-Math.atan(.02);shoulder.receiveShadow=true;parkObjects.add(shoulder);
+  shoulder.position.set(side*4.05,streetHeightAt(-305)-.08,-305);shoulder.rotation.x=-Math.atan(.45);shoulder.receiveShadow=true;parkObjects.add(shoulder);
  }
 }
 function startStreetRoute(){
@@ -1067,7 +1067,7 @@ function animate(now) {
     // Takla açısını doğrudan uygula; bırakınca havada mevcut açıyı korur.
     bike.rotation.x=airRotation;
     bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,keys.KeyA ? -.48 : keys.KeyD ? .48 : bikeLean,5,dt);
-  }else{airRotation=0;bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,0,7,dt);}
+  }else{airRotation=0;const roadPitch=streetMode?-Math.atan(.45):0;bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,roadPitch,7,dt);}
 
   // Park collision: keep the bike on the dirt lane and resolve ramp contact
   // against the same profile used to build the visible mesh.
