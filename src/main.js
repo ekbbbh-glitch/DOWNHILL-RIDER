@@ -1032,11 +1032,16 @@ function animate(now) {
   const left = keys.KeyA || keys.ArrowLeft;
   const right = keys.KeyD || keys.ArrowRight;
 
-  if (forward) speed += (streetMode?24:13) * dt;
-  if(streetMode && !brake && speed>0) speed += 2.1*dt;
-  else speed -= 2.8 * dt;
-  if (brake) speed -= 20 * dt;
-  speed = THREE.MathUtils.clamp(speed, 0, streetMode?36:22);
+  // S geri vites: önce ileri hareketi durdurur, durunca kontrollü geri sürer.
+  if(forward) speed += (streetMode?24:13)*dt;
+  if(brake){
+    if(speed>0) speed=Math.max(0,speed-22*dt);
+    else speed=Math.max(-(streetMode?8:5),speed-7*dt);
+  }else{
+    if(streetMode && speed>0) speed+=2.1*dt;
+    else if(!forward) speed=THREE.MathUtils.moveTowards(speed,0,2.8*dt);
+  }
+  speed=THREE.MathUtils.clamp(speed,streetMode?-8:-5,streetMode?36:22);
 
   const steeringInput=(left?1:0)-(right?1:0);
   steer=THREE.MathUtils.damp(steer,steeringInput,5,dt);
@@ -1058,7 +1063,7 @@ function animate(now) {
   else speed=Math.min(speed,1.2);
   if(!blocked(bike.position.x,nextZ))bike.position.z=nextZ;
   else speed=Math.min(speed,1.2);
-  travelled += speed * dt;
+  travelled += Math.max(0,speed) * dt;
   if(parkMode&&speed>1){const meters=Math.floor(travelled/100);if(meters>rewardedHundredMeters){rewardedHundredMeters=meters;careerStats.distance+=100;addCash(250,'100 m sürüş ödülü');}}
   wheelSteer=THREE.MathUtils.damp(wheelSteer,steer*.48,8,dt);
   bikeLean=THREE.MathUtils.damp(bikeLean,-steer*.32,7,dt);
@@ -1157,7 +1162,7 @@ function animate(now) {
     : 0;
   // Maşa frenleme sırasında öne dalar; farklı yay/sönümleme ayarları
   // hem bu dalışı hem de iniş sonrası geri toparlanma hızını değiştirir.
-  const brakingDive=brake?Math.min(forkTravel*.62,(speed/22)*forkTravel*.62):0;
+  const brakingDive=brake?Math.min(forkTravel*.62,(Math.abs(speed)/22)*forkTravel*.62):0;
   const forkTarget = THREE.MathUtils.clamp(impact + ridingBump + brakingDive, 0, forkTravel);
   const forkForce = (forkTarget - forkCompression) * forkSpring - forkVelocity * forkDamping;
   forkVelocity += forkForce * dt;
