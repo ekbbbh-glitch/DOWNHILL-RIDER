@@ -1039,7 +1039,7 @@ function animate(now) {
     else speed=Math.max(-(streetMode?8:5),speed-7*dt);
   }else{
     if(streetMode && speed>0) speed+=2.1*dt;
-    else if(!forward) speed=THREE.MathUtils.moveTowards(speed,0,2.8*dt);
+    else if(!forward) speed += speed>0 ? -Math.min(speed,2.8*dt) : Math.min(-speed,2.8*dt);
   }
   speed=THREE.MathUtils.clamp(speed,streetMode?-8:-5,streetMode?36:22);
 
