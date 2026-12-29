@@ -979,6 +979,7 @@ function buildStreetMap(){
   for(let i=0;i<=18;i++){
    const n=Math.min(89,i*5),z=longStairStart-n*longStepDepth;
    const y=streetHeightAt(z)+(n+1)*longRise+1.12;
+   addRideCollider(x,z,.24,'stair-rail');
    const post=new THREE.Mesh(new THREE.BoxGeometry(.15,1.25,.15),railMat);
    post.position.set(x,y-.55,z);parkObjects.add(post);
   }
