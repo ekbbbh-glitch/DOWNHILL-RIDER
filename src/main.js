@@ -856,6 +856,7 @@ function addMudAndRocks(){
 
 let streetMode=false;
 let streetBuilt=false;
+const streetStairSets=[];
 function streetHeightAt(z){return 300+(z-20)*0.45;}
 function buildStreetMap(){
  if(streetBuilt)return;
@@ -892,11 +893,28 @@ function buildStreetMap(){
   const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,650),edgeDark);
   shoulder.position.set(side*4.05,streetHeightAt(-305)-.08,-305);shoulder.rotation.x=-Math.atan(.45);shoulder.receiveShadow=true;parkObjects.add(shoulder);
  }
- // URBAN 1 başlangıcına tek kırmızı metal ızgara rampa.
+ // URBAN 1: alçaltılmış metal rampa ve arkasından üç adet sekizerli merdiven seti.
  const rampChildStart=parkObjects.children.length;
- addParkRamp(0,17,4.8,2.4,8);
+ addParkRamp(0,13,4.8,1.55,8);
  for(const child of parkObjects.children.slice(rampChildStart)){
-  child.position.y+=streetHeightAt(child.position.z);
+  child.position.y+=streetHeightAt(child.position.z)-.12;
+ }
+ // Her sette 8 geniş basamak; yolun eğimiyle aynı doğrultuda, araları açık.
+ streetStairSets.length=0;
+ const stairStartZ=[-3,-21,-39];
+ for(const startZ of stairStartZ){
+  const steps=[];
+  for(let n=0;n<8;n++){
+   const z=startZ-n*.78;
+   const rise=(n+1)*.105;
+   const step=new THREE.Mesh(new THREE.BoxGeometry(6.05,rise,.78),
+    new THREE.MeshStandardMaterial({color:n%2?0x777a78:0x686d6b,roughness:.96}));
+   step.position.set(0,streetHeightAt(z)+rise*.5,z);
+   step.rotation.x=-Math.atan(.45);
+   step.receiveShadow=true;step.castShadow=false;parkObjects.add(step);
+   steps.push({z,rise});
+  }
+  streetStairSets.push({startZ,steps});
  }
 }
 
@@ -960,7 +978,6 @@ addEventListener('keydown', (event) => {
 });
 addEventListener('keyup', (event) => { keys[event.code] = false; });
 
-const speedText = document.querySelector('#speed');
 const statusText = document.querySelector('#status');
 let cameraYaw = 0.54;
 let airRotation=0;
@@ -1058,12 +1075,17 @@ function animate(now) {
   legR.rotation.x=Math.sin(pedalPhase+Math.PI)*.34;
   rider.rotation.z=THREE.MathUtils.damp(rider.rotation.z,-steer*.08,6,dt);
   armL.rotation.z=THREE.MathUtils.damp(armL.rotation.z,steer*.1,7,dt);armR.rotation.z=THREE.MathUtils.damp(armR.rotation.z,steer*.1,7,dt);
-  // Space yalnızca yeni tuş basışında zıplatır; basılı tutmak tekrar tekrar zıplatmaz.
-  if (jumpQueued && jumpHeight <= .001) {
-    verticalVelocity = 6.8;
-    jumpHeight = 0.001;
+  // URBAN 1 merdivenlerinde Space yalnızca setin başında basılırsa drop yaptırır.
+  // Basılmazsa bisiklet basamakları normal şekilde tarar; otomatik fırlatma yok.
+  if(jumpQueued && jumpHeight<=.001){
+    if(streetMode){
+      const atStairStart=streetStairSets.some(set=>bike.position.z<=set.startZ+.9&&bike.position.z>=set.startZ-1.1);
+      if(atStairStart){verticalVelocity=8.2;jumpHeight=.001;}
+    }else{
+      verticalVelocity=6.8;jumpHeight=.001;
+    }
   }
-  jumpQueued = false;
+  jumpQueued=false;
   verticalVelocity -= 13 * dt;
   jumpHeight = Math.max(0, jumpHeight + verticalVelocity * dt);
   if(jumpHeight===0&&verticalVelocity<0)verticalVelocity=0;
@@ -1100,7 +1122,7 @@ function animate(now) {
       // Yalnızca tekerlekler rampaya temas ederken kalkış yap.
       // Havada başka rampanın hacmine girilmesi yeni bir zıplama başlatamaz.
       const groundedOnThisRamp = verticalVelocity <= 0 && jumpHeight <= surface + .10;
-      if (t >= .72 && t <= .88 && speed > 5 && groundedOnThisRamp &&
+      if (!streetMode && t >= .72 && t <= .88 && speed > 5 && groundedOnThisRamp &&
           !ramp.launched && rampLaunchCooldown <= 0) {
         ramp.launched = true;
         rampLaunchCooldown = .9;
@@ -1150,7 +1172,15 @@ function animate(now) {
   rearBodyCompression = THREE.MathUtils.clamp(rearBodyCompression + rearBodyVelocity * dt, 0, 0.12);
   rider.position.y = -rearBodyCompression;
   torso.rotation.x = -0.55 + rearBodyCompression * 1.6;
-  bike.position.y = jumpHeight + (mountainMode?mountainHeightAt(bike.position.x,bike.position.z):streetMode?streetHeightAt(bike.position.z):0);
+  let streetStepLift=0;
+  if(streetMode){
+    for(const set of streetStairSets){
+      for(const step of set.steps){
+        if(Math.abs(bike.position.z-step.z)<.43)streetStepLift=Math.max(streetStepLift,step.rise);
+      }
+    }
+  }
+  bike.position.y = jumpHeight + streetStepLift + (mountainMode?mountainHeightAt(bike.position.x,bike.position.z):streetMode?streetHeightAt(bike.position.z):0);
 
   // Tekerleklerin dönme ekseni kendi yerel Z eksenidir; ön mafsal yönünü korur.
   // Tekerin dönüşü, teker düzlemi 90 derece çevrildikten sonra
@@ -1187,7 +1217,6 @@ function animate(now) {
     camera.lookAt(target);
   }
 
-  speedText.textContent = String(Math.round(speed * 3.6));
   statusText.textContent = speed > 0.5 ? 'Sürüş başladı' : 'Sürmek için W tuşuna bas';
   renderer.render(scene, camera);
 }
