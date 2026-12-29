@@ -363,6 +363,7 @@ document.querySelector('#garage-upgrade-action').addEventListener('click',()=>{c
 document.querySelector('#garage-helmet-action').addEventListener('click',()=>{const item=helmetCatalog.find(x=>x.id===selectedHelmet);if(!ownedHelmets.includes(item.id)){if(playerCash<item.price){document.querySelector('#garage-helmet-note').textContent='YETERLİ PARAN YOK';return;}playerCash-=item.price;ownedHelmets.push(item.id);}activeHelmet=item.id;applyHelmet(item.id);saveProfile();updateGarageHelmets();document.querySelector('#garage-helmet-note').textContent=item.name+' TAKILDI';});
 function applyHelmet(id){const item=helmetCatalog.find(x=>x.id===id)||helmetCatalog[0];helmetMat.color.set(item.color);helmetAccentMat.color.set(item.accent);helmetVisorMat.color.set(item.visor);helmet.scale.set(1+(item.shape%3)*.025,.72+(item.shape%2)*.035,1.1+(item.shape%4)*.018);helmet.rotation.z=((item.shape%5)-2)*.025;helmetDisplayShellMat.color.set(item.color);helmetDisplayAccentMat.color.set(item.accent);helmetDisplayVisorMat.color.set(item.visor);helmetDisplay.scale.setScalar(2.15+(item.shape%3)*.08);}
 function returnToMainMenu(){
+ streetFinished=false;streetFinishScreen.style.display='none';
  document.querySelector('#career-screen').classList.add('hidden');
  if(document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
  parkMode=false;mountainMode=false;streetMode=false;menuMode=true;showroomMode=false;firstPersonCamera=false;ground.visible=true;
@@ -857,6 +858,13 @@ function addMudAndRocks(){
 let streetMode=false;
 let streetBuilt=false;
 const streetStairSets=[];
+let streetFinished=false;
+const streetFinishScreen=document.createElement('div');
+streetFinishScreen.id='street-finish-screen';
+streetFinishScreen.style.cssText='display:none;position:fixed;inset:0;z-index:10000;background:rgba(8,12,15,.86);align-items:center;justify-content:center;flex-direction:column;color:#fff;font-family:Arial,sans-serif;text-align:center;backdrop-filter:blur(5px)';
+streetFinishScreen.innerHTML='<div style="font-size:clamp(48px,10vw,100px);font-weight:900;letter-spacing:8px;color:#e7f044;text-shadow:0 5px 24px #000">BİTTİ!</div><div style="font-size:clamp(20px,4vw,34px);font-weight:800;margin:14px 0;color:#fff">URBAN 1 TAMAMLANDI</div><div style="font-size:clamp(24px,5vw,42px);font-weight:900;color:#71e58a;margin:8px 0 30px">+10.000 ₺</div><button id="street-finish-menu" style="padding:16px 34px;border:0;border-radius:7px;background:#e7f044;color:#111;font-size:17px;font-weight:900;cursor:pointer">ANA MENÜYE DÖN</button>';
+document.body.appendChild(streetFinishScreen);
+document.querySelector('#street-finish-menu').addEventListener('click',()=>{streetFinishScreen.style.display='none';returnToMainMenu();});
 function streetHeightAt(z){return 300+(z-20)*0.45;}
 function buildStreetMap(){
  if(streetBuilt)return;
@@ -893,78 +901,29 @@ function buildStreetMap(){
   const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,650),edgeDark);
   shoulder.position.set(side*4.05,streetHeightAt(-305)-.08,-305);shoulder.rotation.x=-Math.atan(.45);shoulder.receiveShadow=true;parkObjects.add(shoulder);
  }
- // URBAN 1 çevresi: sağda küçük şehir evleri, solda yoğun ağaç sırası.
- // Evler ve ağaçlar ortak geometrilerle oluşturulur; düşük donanım için ağaçlar instanced çizilir.
- const houseWallMats=[
-  new THREE.MeshStandardMaterial({color:0xc9b99b,roughness:.94}),
-  new THREE.MeshStandardMaterial({color:0xb8aa91,roughness:.95}),
-  new THREE.MeshStandardMaterial({color:0xb7b0a2,roughness:.95}),
-  new THREE.MeshStandardMaterial({color:0xd0c2a7,roughness:.94})
- ];
- const houseRoofMats=[
-  new THREE.MeshStandardMaterial({color:0x713d2e,roughness:.92}),
-  new THREE.MeshStandardMaterial({color:0x4e5050,roughness:.94}),
-  new THREE.MeshStandardMaterial({color:0x8b5540,roughness:.92})
- ];
- const houseBodyGeo=new THREE.BoxGeometry(5.8,4.0,6.2);
- const houseRoofGeo=new THREE.ConeGeometry(4.55,2.15,4);
- const houseDoorGeo=new THREE.BoxGeometry(.13,2.25,1.05);
- const houseWindowGeo=new THREE.BoxGeometry(.14,1.05,1.15);
- const houseTrimGeo=new THREE.BoxGeometry(.18,1.2,1.3);
- const doorMat=new THREE.MeshStandardMaterial({color:0x493326,roughness:.9});
- const windowMat=new THREE.MeshStandardMaterial({color:0x86a9b5,metalness:.12,roughness:.28});
- const trimMat=new THREE.MeshStandardMaterial({color:0xeee5d5,roughness:.88});
- for(let i=0;i<14;i++){
-  const z=8-i*46;
-  const x=9.2+(i%3)*1.15;
-  const baseY=streetHeightAt(z);
-  const house=new THREE.Mesh(houseBodyGeo,houseWallMats[i%houseWallMats.length]);
-  house.position.set(x,baseY+2,z);house.castShadow=false;house.receiveShadow=true;parkObjects.add(house);
-  const roof=new THREE.Mesh(houseRoofGeo,houseRoofMats[i%houseRoofMats.length]);
-  roof.position.set(x,baseY+5.05,z);roof.rotation.y=Math.PI/4;roof.castShadow=false;parkObjects.add(roof);
-  // Yola bakan cephede kapı ve iki pencere.
-  const door=new THREE.Mesh(houseDoorGeo,doorMat);
-  door.position.set(x-2.96,baseY+1.12,z);parkObjects.add(door);
-  for(const wz of [-1.85,1.85]){
-   const frame=new THREE.Mesh(houseTrimGeo,trimMat);
-   frame.position.set(x-2.99,baseY+2.45,z+wz);parkObjects.add(frame);
-   const win=new THREE.Mesh(houseWindowGeo,windowMat);
-   win.position.set(x-3.09,baseY+2.45,z+wz);parkObjects.add(win);
+ // URBAN 1: yolun iki yanında çimento, tuğla ve beton bloklardan yüksek duvarlar.
+ // Tek InstancedMesh ile çizilir; GTX 960M için draw-call sayısı düşük tutulur.
+ const wallBrickGeo=new THREE.BoxGeometry(.58,1.02,1.58);
+ const wallBrickMat=new THREE.MeshStandardMaterial({color:0x858783,roughness:.98});
+ const wallBricks=new THREE.InstancedMesh(wallBrickGeo,wallBrickMat,2700);
+ const wallDummy=new THREE.Object3D();
+ let wallIndex=0;
+ const wallColors=[0x858783,0x92938e,0x777b79,0xa09f98,0x6f7472,0x898b86];
+ for(let row=0;row<3;row++){
+  for(let side of [-1,1]){
+   for(let i=0;i<218;i++){
+    const z=18-i*3+(row%2?1.5:0);
+    const x=side*5.25;
+    wallDummy.position.set(x,streetHeightAt(z)+.52+row*1.01,z);
+    wallDummy.rotation.set(-Math.atan(.45),0,0);
+    wallDummy.scale.set(1,1,1);wallDummy.updateMatrix();
+    wallBricks.setMatrixAt(wallIndex,wallDummy.matrix);
+    const shade=wallColors[(i+row*3+(side>0?2:0))%wallColors.length];
+    wallBricks.setColorAt(wallIndex,new THREE.Color(shade));wallIndex++;
+   }
   }
-  const chimney=new THREE.Mesh(new THREE.BoxGeometry(.65,1.35,.7),houseRoofMats[0]);
-  chimney.position.set(x+1.45,baseY+5.35,z-.85);parkObjects.add(chimney);
-  const porch=new THREE.Mesh(new THREE.BoxGeometry(1.35,.22,1.8),trimMat);
-  porch.position.set(x-3.8,baseY+.12,z);parkObjects.add(porch);
  }
-
- // Yolun solunda uzun çam ağaçları ve aralarda küçük çalı kümeleri.
- const pineTrunkGeo=new THREE.CylinderGeometry(.16,.25,2.3,6);
- const pineLeafGeo=new THREE.ConeGeometry(1.35,4.4,7);
- const pineTrunkMat=new THREE.MeshStandardMaterial({color:0x59402c,roughness:1});
- const pineLeafMats=[
-  new THREE.MeshStandardMaterial({color:0x244b32,roughness:1}),
-  new THREE.MeshStandardMaterial({color:0x315b3a,roughness:1}),
-  new THREE.MeshStandardMaterial({color:0x1d422c,roughness:1})
- ];
- const pineCount=104;
- const pineTrunks=new THREE.InstancedMesh(pineTrunkGeo,pineTrunkMat,pineCount);
- const pineCanopies=pineLeafMats.map(mat=>new THREE.InstancedMesh(pineLeafGeo,mat,pineCount));
- const pineDummy=new THREE.Object3D();
- for(let i=0;i<pineCount;i++){
-  const z=14-i*6.15+(i%4)*.7;
-  const x=-8.4-(i%3)*2.15-Math.sin(i*1.7)*.65;
-  const y=streetHeightAt(z);
-  const scale=.78+(i%5)*.105;
-  pineDummy.position.set(x,y+1.12*scale,z);
-  pineDummy.rotation.set(0,Math.sin(i*2.1)*.18,0);
-  pineDummy.scale.set(scale,scale,scale);pineDummy.updateMatrix();
-  pineTrunks.setMatrixAt(i,pineDummy.matrix);
-  pineDummy.position.set(x,y+3.55*scale,z);
-  pineDummy.scale.set(scale,scale,scale);pineDummy.updateMatrix();
-  pineCanopies[i%pineLeafMats.length].setMatrixAt(i,pineDummy.matrix);
- }
- pineTrunks.castShadow=false;pineTrunks.receiveShadow=true;parkObjects.add(pineTrunks);
- for(const canopy of pineCanopies){canopy.castShadow=false;canopy.receiveShadow=true;parkObjects.add(canopy);}
+ wallBricks.count=wallIndex;wallBricks.castShadow=false;wallBricks.receiveShadow=true;parkObjects.add(wallBricks);
  // URBAN 1: alçaltılmış metal rampa ve arkasından üç adet sekizerli merdiven seti.
  const rampChildStart=parkObjects.children.length;
  addParkRamp(0,13,4.8,1.55,8);
@@ -1128,6 +1087,7 @@ function buildStreetMap(){
 }
 
 function startStreetRoute(){
+ streetFinished=false;streetFinishScreen.style.display='none';
  buildStreetMap();streetMode=true;mountainMode=false;parkMode=true;menuMode=false;showroomMode=false;
  modeSelect.classList.add('hidden');menu.style.display='none';hud.classList.remove('hidden');
  const x=0,z=18;
@@ -1236,6 +1196,7 @@ function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - lastTime) / 1000, 0.04);
   lastTime = now;
+  if(streetFinished){renderer.render(scene,camera);return;}
 
   const forward = keys.KeyW || keys.ArrowUp;
   const brake = keys.KeyS || keys.ArrowDown;
@@ -1273,6 +1234,12 @@ function animate(now) {
   else speed=Math.min(speed,1.2);
   if(!blocked(bike.position.x,nextZ))bike.position.z=nextZ;
   else speed=Math.min(speed,1.2);
+  if(streetMode&&!streetFinished&&bike.position.z<=-626){
+    streetFinished=true;speed=0;verticalVelocity=0;jumpHeight=0;
+    addCash(10000,'URBAN 1 parkurunu bitirme ödülü');
+    if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();
+    streetFinishScreen.style.display='flex';
+  }
   travelled += Math.max(0,speed) * dt;
   if(parkMode&&speed>1){const meters=Math.floor(travelled/100);if(meters>rewardedHundredMeters){rewardedHundredMeters=meters;careerStats.distance+=100;addCash(250,'100 m sürüş ödülü');}}
   wheelSteer=THREE.MathUtils.damp(wheelSteer,steer*.48,8,dt);
