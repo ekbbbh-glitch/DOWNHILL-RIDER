@@ -1221,6 +1221,7 @@ function animate(now) {
   armL.rotation.z=THREE.MathUtils.damp(armL.rotation.z,steer*.1,7,dt);armR.rotation.z=THREE.MathUtils.damp(armR.rotation.z,steer*.1,7,dt);
   // Space ile tüm haritalarda zıplama; URBAN 1'de de merdiven başına bağlı değil.
   if(jumpQueued && jumpHeight<=.001){
+    airWhipAmount=0;
     verticalVelocity=streetMode?8.2:6.8;
     jumpHeight=.001;
   }
@@ -1233,11 +1234,11 @@ function animate(now) {
     // E havada takla kontrolü; Q ise bisikletin arka tarafını yana savuran whip hareketi.
     if(keys.KeyE)airRotation-=dt*4.2;
     bike.rotation.x=airRotation;
-    bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,keys.KeyQ?.72:0,9,dt);
+    bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,keys.KeyQ ? .72 : 0,9,dt);
     bike.rotation.z=THREE.MathUtils.damp(bike.rotation.z,keys.KeyA ? -.48 : keys.KeyD ? .48 : bikeLean,5,dt);
     if(keys.KeyQ)airWhipAmount=Math.max(airWhipAmount,Math.abs(bike.rotation.y));
   }else{
-    airRotation=0;airWhipAmount=0;
+    airRotation=0;
     bike.rotation.y=THREE.MathUtils.damp(bike.rotation.y,0,10,dt);
     const roadPitch=streetMode?-Math.atan(.45):0;bike.rotation.x=THREE.MathUtils.damp(bike.rotation.x,roadPitch,7,dt);
   }
@@ -1291,7 +1292,7 @@ function animate(now) {
     if(currentJumpRotation>=Math.PI*1.7||airWhipAmount>=.45){careerStats.tricks++;addCash(500,airWhipAmount>=.45?'whip tamamlandı':'takla tamamlandı');}
     if(airtimeSeconds>=1.15)addCash(300,'uzun atlayış');
     if(impact<.55&&airtimeSeconds>.35)addCash(250,'temiz iniş');
-    saveProfile();airtimeSeconds=0;currentJumpRotation=0;
+    saveProfile();airtimeSeconds=0;currentJumpRotation=0;airWhipAmount=0;
   }
   wasAirborne = airborne;
   previousVerticalVelocity = verticalVelocity;
