@@ -602,10 +602,43 @@ function addGraffitiWall(x,z,rotation=0,text='RIDE') {
   const lettering=new THREE.Mesh(new THREE.PlaneGeometry(7.5,1.9),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
   lettering.position.set(x+(rotation?-.27:.27),2.05,z);lettering.rotation.y=rotation;parkObjects.add(lettering);
 }
+function addBikeParkTerrain(){
+  // Parkur çevresine gerçek yükseklikli çim/toprak arazi; sürüş hattı düz bırakılır.
+  const path=[[-1,18],[-1,2],[2,-16],[5,-35],[8,-55],[5,-76],[0,-96],[-5,-116],[-4,-137],[1,-157],[0,-180]];
+  const cols=92,rows=112,width=230,depth=250,positions=[],uvs=[],colors=[],indices=[];
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    const x=-width/2+width*i/cols,z=35-depth*j/rows;
+    let distance=1e6;
+    for(let k=0;k<path.length-1;k++){
+      const [ax,az]=path[k],[bx,bz]=path[k+1],dx=bx-ax,dz=bz-az;
+      const t=THREE.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz),0,1);
+      distance=Math.min(distance,Math.hypot(x-(ax+t*dx),z-(az+t*dz)));
+    }
+    const fade=THREE.MathUtils.smoothstep(distance,7,23);
+    const hills=(Math.sin(x*.055+z*.031)*1.35+Math.sin(z*.083-x*.047)*.7+Math.sin(x*.14+z*.11)*.22)*fade;
+    const y=-.24+Math.max(-.35,hills);
+    positions.push(x,y,z);uvs.push(i/cols*5,j/rows*6);
+    const variation=(Math.sin(x*.17+z*.13)+Math.sin(z*.21-x*.09))*.025;
+    colors.push(.25+variation,.37+variation,.19+variation*.6);
+  }
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const a=j*(cols+1)+i,b=a+1,c=a+cols+1,d=c+1;
+    indices.push(a,c,b,b,c,d);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const maps=makeNoiseMaps();maps.map.colorSpace=THREE.SRGBColorSpace;
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,map:maps.map,normalMap:maps.normalMap,normalScale:new THREE.Vector2(.3,.3),roughnessMap:maps.roughnessMap,roughness:.98,vertexColors:true});
+  const terrain=new THREE.Mesh(geo,mat);terrain.receiveShadow=true;parkObjects.add(terrain);
+}
 function buildBikePark() {
   if(parkBuilt)return;
   parkBuilt=true;mountainBuilt=false;ground.visible=true;parkObjects.clear();parkRamps.length=0;rideColliders.length=0;
   scene.background=new THREE.Color(0x9fc9e3); ground.material.color.set(0x385b36);
+  addBikeParkTerrain();
   addParkBox(0,-.8,-82,260,1.2,270,0x456b3c);
   const hillMat=new THREE.MeshStandardMaterial({color:0x527b45,roughness:1});
   for(let i=0;i<17;i++){
