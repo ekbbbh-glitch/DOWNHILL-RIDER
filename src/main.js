@@ -893,6 +893,78 @@ function buildStreetMap(){
   const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,650),edgeDark);
   shoulder.position.set(side*4.05,streetHeightAt(-305)-.08,-305);shoulder.rotation.x=-Math.atan(.45);shoulder.receiveShadow=true;parkObjects.add(shoulder);
  }
+ // URBAN 1 çevresi: sağda küçük şehir evleri, solda yoğun ağaç sırası.
+ // Evler ve ağaçlar ortak geometrilerle oluşturulur; düşük donanım için ağaçlar instanced çizilir.
+ const houseWallMats=[
+  new THREE.MeshStandardMaterial({color:0xc9b99b,roughness:.94}),
+  new THREE.MeshStandardMaterial({color:0xb8aa91,roughness:.95}),
+  new THREE.MeshStandardMaterial({color:0xb7b0a2,roughness:.95}),
+  new THREE.MeshStandardMaterial({color:0xd0c2a7,roughness:.94})
+ ];
+ const houseRoofMats=[
+  new THREE.MeshStandardMaterial({color:0x713d2e,roughness:.92}),
+  new THREE.MeshStandardMaterial({color:0x4e5050,roughness:.94}),
+  new THREE.MeshStandardMaterial({color:0x8b5540,roughness:.92})
+ ];
+ const houseBodyGeo=new THREE.BoxGeometry(5.8,4.0,6.2);
+ const houseRoofGeo=new THREE.ConeGeometry(4.55,2.15,4);
+ const houseDoorGeo=new THREE.BoxGeometry(.13,2.25,1.05);
+ const houseWindowGeo=new THREE.BoxGeometry(.14,1.05,1.15);
+ const houseTrimGeo=new THREE.BoxGeometry(.18,1.2,1.3);
+ const doorMat=new THREE.MeshStandardMaterial({color:0x493326,roughness:.9});
+ const windowMat=new THREE.MeshStandardMaterial({color:0x86a9b5,metalness:.12,roughness:.28});
+ const trimMat=new THREE.MeshStandardMaterial({color:0xeee5d5,roughness:.88});
+ for(let i=0;i<14;i++){
+  const z=8-i*46;
+  const x=9.2+(i%3)*1.15;
+  const baseY=streetHeightAt(z);
+  const house=new THREE.Mesh(houseBodyGeo,houseWallMats[i%houseWallMats.length]);
+  house.position.set(x,baseY+2,z);house.castShadow=false;house.receiveShadow=true;parkObjects.add(house);
+  const roof=new THREE.Mesh(houseRoofGeo,houseRoofMats[i%houseRoofMats.length]);
+  roof.position.set(x,baseY+5.05,z);roof.rotation.y=Math.PI/4;roof.castShadow=false;parkObjects.add(roof);
+  // Yola bakan cephede kapı ve iki pencere.
+  const door=new THREE.Mesh(houseDoorGeo,doorMat);
+  door.position.set(x-2.96,baseY+1.12,z);parkObjects.add(door);
+  for(const wz of [-1.85,1.85]){
+   const frame=new THREE.Mesh(houseTrimGeo,trimMat);
+   frame.position.set(x-2.99,baseY+2.45,z+wz);parkObjects.add(frame);
+   const win=new THREE.Mesh(houseWindowGeo,windowMat);
+   win.position.set(x-3.09,baseY+2.45,z+wz);parkObjects.add(win);
+  }
+  const chimney=new THREE.Mesh(new THREE.BoxGeometry(.65,1.35,.7),houseRoofMats[0]);
+  chimney.position.set(x+1.45,baseY+5.35,z-.85);parkObjects.add(chimney);
+  const porch=new THREE.Mesh(new THREE.BoxGeometry(1.35,.22,1.8),trimMat);
+  porch.position.set(x-3.8,baseY+.12,z);parkObjects.add(porch);
+ }
+
+ // Yolun solunda uzun çam ağaçları ve aralarda küçük çalı kümeleri.
+ const pineTrunkGeo=new THREE.CylinderGeometry(.16,.25,2.3,6);
+ const pineLeafGeo=new THREE.ConeGeometry(1.35,4.4,7);
+ const pineTrunkMat=new THREE.MeshStandardMaterial({color:0x59402c,roughness:1});
+ const pineLeafMats=[
+  new THREE.MeshStandardMaterial({color:0x244b32,roughness:1}),
+  new THREE.MeshStandardMaterial({color:0x315b3a,roughness:1}),
+  new THREE.MeshStandardMaterial({color:0x1d422c,roughness:1})
+ ];
+ const pineCount=104;
+ const pineTrunks=new THREE.InstancedMesh(pineTrunkGeo,pineTrunkMat,pineCount);
+ const pineCanopies=pineLeafMats.map(mat=>new THREE.InstancedMesh(pineLeafGeo,mat,pineCount));
+ const pineDummy=new THREE.Object3D();
+ for(let i=0;i<pineCount;i++){
+  const z=14-i*6.15+(i%4)*.7;
+  const x=-8.4-(i%3)*2.15-Math.sin(i*1.7)*.65;
+  const y=streetHeightAt(z);
+  const scale=.78+(i%5)*.105;
+  pineDummy.position.set(x,y+1.12*scale,z);
+  pineDummy.rotation.set(0,Math.sin(i*2.1)*.18,0);
+  pineDummy.scale.set(scale,scale,scale);pineDummy.updateMatrix();
+  pineTrunks.setMatrixAt(i,pineDummy.matrix);
+  pineDummy.position.set(x,y+3.55*scale,z);
+  pineDummy.scale.set(scale,scale,scale);pineDummy.updateMatrix();
+  pineCanopies[i%pineLeafMats.length].setMatrixAt(i,pineDummy.matrix);
+ }
+ pineTrunks.castShadow=false;pineTrunks.receiveShadow=true;parkObjects.add(pineTrunks);
+ for(const canopy of pineCanopies){canopy.castShadow=false;canopy.receiveShadow=true;parkObjects.add(canopy);}
  // URBAN 1: alçaltılmış metal rampa ve arkasından üç adet sekizerli merdiven seti.
  const rampChildStart=parkObjects.children.length;
  addParkRamp(0,13,4.8,1.55,8);
