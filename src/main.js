@@ -732,13 +732,23 @@ function addMountainTerrain(){
   const x=-width/2+width*i/cols,z=40-depth*j/rows,y=mountainHeightAt(x,z);
   positions.push(x,y,z);uvs.push(i/cols*5,j/rows*7);
   const d=mountainTrailDistance(x,z),rock=THREE.MathUtils.clamp((Math.abs(x)/120)*.5+Math.sin(x*.04+z*.03)*.12,0,1);
-  const ao=THREE.MathUtils.clamp(.68+Math.min(d,24)*.009+Math.sin(x*.1+z*.08)*.04,.62,.95);
-  colors.push((.34+rock*.13)*ao,(.30+rock*.08)*ao,(.19+rock*.05)*ao);
+  const ao=THREE.MathUtils.clamp(.76+Math.min(d,24)*.006+Math.sin(x*.1+z*.08)*.035,.68,.98);
+  // Yamaçların tamamı çimenle kaplı; yalnızca sürüş hattının çevresi
+  // toprak kalır. Uzak yamaçlarda yeşil renk doğal tonlarda değişir.
+  const grassBlend=THREE.MathUtils.smoothstep(d,5.2,15.5);
+  const grassNoise=Math.sin(x*.17+z*.11)*.018+Math.sin(x*.31-z*.19)*.012;
+  const grassR=.105+rock*.035+grassNoise;
+  const grassG=.245+rock*.035+grassNoise*1.4;
+  const grassB=.075+rock*.018+grassNoise*.45;
+  const dirtR=.34+rock*.13,dirtG=.30+rock*.08,dirtB=.19+rock*.05;
+  colors.push(THREE.MathUtils.lerp(dirtR,grassR,grassBlend)*ao,
+              THREE.MathUtils.lerp(dirtG,grassG,grassBlend)*ao,
+              THREE.MathUtils.lerp(dirtB,grassB,grassBlend)*ao);
  }
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1,d=c+1;indices.push(a,c,b,b,c,d);}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setAttribute('uv2',new THREE.Float32BufferAttribute(uvs,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
  const maps=makeNoiseMaps();maps.map.colorSpace=THREE.SRGBColorSpace;
- const mat=new THREE.MeshStandardMaterial({color:0xffffff,map:maps.map,normalMap:maps.normalMap,normalScale:new THREE.Vector2(.42,.42),roughnessMap:maps.roughnessMap,aoMap:maps.aoMap,aoMapIntensity:.62,displacementMap:maps.displacementMap,displacementScale:.055,roughness:.96,vertexColors:true});
+ const mat=new THREE.MeshStandardMaterial({color:0xffffff,normalMap:maps.normalMap,normalScale:new THREE.Vector2(.32,.32),roughnessMap:maps.roughnessMap,aoMap:maps.aoMap,aoMapIntensity:.48,displacementMap:maps.displacementMap,displacementScale:.035,roughness:1,vertexColors:true});
  mountainTerrain=new THREE.Mesh(geo,mat);mountainTerrain.receiveShadow=true;parkObjects.add(mountainTerrain);
 }
 function addMountainPines(){
